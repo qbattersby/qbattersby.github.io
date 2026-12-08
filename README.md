@@ -51,7 +51,7 @@ The homepage has 42 projects. Amplify Care and Digital Ed were already present; 
 
 - Screenshots fill a consistent 16:9 card, with details on hover, keyboard focus or touch. There is no browser-window frame or added letterboxing.
 - RWDI, Siegel+Gale and Waterloo Public Library have replacement captures. Euna, Axonify and OXIO preserve earlier builds.
-- OPRG and JerPro were unavailable during the audit. Daggerwing, Do Change Right and Bonfire led to replacement/merger sites. These and the three archived builds above retain images without visit buttons.
+- OPRG was unavailable during the audit. Daggerwing, Do Change Right and Bonfire led to replacement/merger sites. These and the three archived builds above retain images without visit buttons.
 - DESCH uses the Pantheon launch-preview capture and links to `https://deschnorthamerica.com/`.
 - The main gallery shuffles once per load and reveals six projects at a time. Homepage highlights independently choose one design-and-development project and two development projects from nine curated examples. The selection stays fixed while reading. All nine examples remain in the source and visible without JavaScript. The custom WordPress service page features Waterloo Public Library, DESCH North America and RWDI.
 - The workspace illustration animates code, the design preview and review. The lightning treatment animates subtly. Reduced motion presents a finished still view; workspace animation pauses outside the viewport or when the document is hidden.
