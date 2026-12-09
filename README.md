@@ -47,7 +47,7 @@ to the main layout need explicit direction. Do not add decorative diagonal arrow
 The October 6 restoration retains the new copy, SEO consolidation, portfolio work
 and enquiry safeguards within that original visual structure.
 
-The homepage has 42 projects. Amplify Care and Digital Ed were already present; ten projects were added. New Nithview, Heritage Hatchery, Sunshine Montessori School and Wildfire Cuisine carry design and development credit. Other projects retain their stated roles.
+The homepage has 43 projects, including Tiago Jorge Creative + Design (custom WordPress development). The October refresh added ten projects, with Amplify Care and Digital Ed already present. New Nithview, Heritage Hatchery, Sunshine Montessori School and Wildfire Cuisine carry design and development credit. Other projects retain their stated roles.
 
 - Screenshots fill a consistent 16:9 card, with details on hover, keyboard focus or touch. There is no browser-window frame or added letterboxing.
 - RWDI, Siegel+Gale and Waterloo Public Library have replacement captures. Euna, Axonify and OXIO preserve earlier builds.

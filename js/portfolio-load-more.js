@@ -24,6 +24,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    function updateButtonLabel() {
+        const nextCount = Math.min(batchSize, items.length - visibleCount);
+        button.textContent = `Load ${nextCount} more`;
+    }
+
+    updateButtonLabel();
     button.addEventListener('click', () => {
         const nextItems = items.slice(visibleCount, visibleCount + batchSize);
 
@@ -35,12 +41,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const remainingCount = items.length - visibleCount;
 
         if (status) {
-            status.textContent = remainingCount
-                ? `${nextItems.length} more projects shown. ${remainingCount} remaining.`
-                : `${nextItems.length} more projects shown. All projects are now visible.`;
+            const noun = nextItems.length === 1 ? 'project' : 'projects';
+            const remaining = remainingCount ? `${remainingCount} remaining.` : 'All projects are now visible.';
+            status.textContent = `${nextItems.length} more ${noun} shown. ${remaining}`;
         }
 
-        if (!remainingCount) {
+        if (remainingCount) {
+            updateButtonLabel();
+        } else {
             button.setAttribute('aria-expanded', 'true');
             if (document.activeElement === button && nextItems.length) {
                 const heading = nextItems[0].querySelector('h4');
