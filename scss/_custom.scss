@@ -127,14 +127,12 @@ html.js {
     }
 }
 
-// Optimize white container performance
+// Keep the page-length panel translucent without sampling the animated backdrop.
 .white-container {
     position: relative;
     background: rgba(255, 255, 255, 0.94);
     border: 1px solid rgba(255, 255, 255, 0.58);
     box-shadow: 0 28px 90px rgba(5, 18, 38, 0.28), 0 8px 24px rgba(5, 18, 38, 0.16);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     z-index: 1;
     padding-top: clamp(80px, 10vw, 160px);
     padding-bottom: clamp(60px, 8vw, 120px);
@@ -144,19 +142,7 @@ html.js {
     padding-right: clamp(15px, 4vw, 80px);
     margin-left: auto;
     margin-right: auto;
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-                transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    will-change: opacity, transform;
     contain: layout style paint;
-    backface-visibility: hidden;
-    transform: translate3d(0, 0, 0);
-
-    &.is-visible {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
 
     @include breakpoint(xlarge down) {
         padding-top: 100px;
