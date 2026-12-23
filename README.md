@@ -47,7 +47,7 @@ to the main layout need explicit direction. Do not add decorative diagonal arrow
 The October 6 restoration retains the new copy, SEO consolidation, portfolio work
 and enquiry safeguards within that original visual structure.
 
-The homepage has 46 projects, including Tiago Jorge Creative + Design (custom WordPress development) and three radio stations built on SoCast: Grand 101.1 FM, CJIQ 88.3 FM and FM 98.5 CKWR (development credit). The October refresh added ten projects, with Amplify Care and Digital Ed already present. New Nithview, Heritage Hatchery, Sunshine Montessori School and Wildfire Cuisine carry design and development credit. Other projects retain their stated roles.
+The homepage has 51 projects. The December additions carry development credit: Tiago Jorge Creative + Design, OSC Seeds, Pacific Northwest Seeds and Sweet Dreams on Baptiste Lake (custom WordPress); Grand 101.1 FM, CJIQ 88.3 FM and FM 98.5 CKWR (SoCast); Delhi Minor Baseball (Sportsheadz); and Q2 Radio (custom PHP). The October refresh added ten projects, with Amplify Care and Digital Ed already present. New Nithview, Heritage Hatchery, Sunshine Montessori School and Wildfire Cuisine carry design and development credit. Other projects retain their stated roles.
 
 - Screenshots fill a consistent 16:9 card, with details on hover, keyboard focus or touch. There is no browser-window frame or added letterboxing.
 - RWDI, Siegel+Gale and Waterloo Public Library have replacement captures. Euna, Axonify and OXIO preserve earlier builds.
