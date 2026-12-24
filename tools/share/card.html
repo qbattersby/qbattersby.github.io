@@ -1,0 +1,33 @@
+<!doctype html><html lang="en-CA" class="js"><head><meta charset="utf-8"><link rel="stylesheet" href="/css/style.css">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0b1f3f}
+.stage{position:fixed;inset:0;overflow:hidden}
+.stage .art{position:absolute;margin:0}.stage .art img,.stage .art picture{visibility:hidden}
+.open .art{left:404px;top:0;width:790px;height:630px;--by:0%;-webkit-mask:linear-gradient(90deg,transparent,#000 6%);mask:linear-gradient(90deg,transparent,#000 6%)}
+.open .logo{position:absolute;left:56px;top:48px;color:#fff}.logo svg{height:60px;width:auto;display:block}
+.open p{position:absolute;left:56px;top:214px;margin:0;color:#fff;font:800 68px/1 Montserrat;letter-spacing:-.045em;max-width:none}
+.sheetcard{position:absolute;left:40px;right:40px;top:36px;height:700px;background:#f8faff;box-shadow:0 -20px 90px #0005}
+.sheetcard .logo{position:absolute;left:52px;top:46px;color:#2a5384}
+.sheetcard h1{position:absolute;left:50px;top:164px;margin:0;font:800 88px/.98 Montserrat;letter-spacing:-.045em;color:#0b1f3f}
+.sheetcard h1 span{display:block;overflow:hidden;padding:0 12px 14px 0;margin-bottom:-14px}.sheetcard h1 b{display:block;font-weight:inherit}
+.sheetcard .sub{position:absolute;left:54px;top:462px;margin:0;font:600 25px/1.35 Montserrat;color:#2b415f}
+.sheetcard .url{position:absolute;left:54px;top:508px;margin:0;font:750 28px/1.3 Montserrat;color:#2a5384}
+.sheetcard .art{left:446px;top:14px;width:680px;height:560px}
+.lake{opacity:1!important;transition:none!important}
+</style></head><body>
+<canvas class="lake" data-lake aria-hidden="true"></canvas>
+<div class="stage open" id="open"><figure class="art art--whirl" data-art="whirl"><canvas></canvas></figure><div class="logo">LOGO</div><p id="a">A lot of<br>moving<br>parts.</p><p id="b">One<br>finished<br>site.</p></div>
+<div class="stage" id="end"><div class="sheetcard" id="sheet"><div class="logo">LOGO</div><h1><span><b>I design</b></span><span><b>and build</b></span><span><b>websites.</b></span></h1><p class="sub">Custom WordPress &amp; software</p><p class="url">qbattersby.com</p><figure class="art art--hero" data-art="hero"><canvas></canvas></figure></div></div>
+<script src="/js/background.js"></script><script src="/js/art.js"></script>
+<script>
+// Every frame is drawn on request, so the picture and the video come from the same page.
+const seg=(t,a,b)=>Math.min(1,Math.max(0,(t-a)/(b-a))),out=x=>1-Math.pow(1-x,4),io=x=>x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2,$=i=>document.getElementById(i);
+window.ready=async()=>{await document.fonts.ready;for(;;){await new Promise(r=>realSetTimeout(r,50));step(16);if(document.querySelector('.lake.is-on')&&window.__art&&__art.items.length===2&&__art.items.every(i=>i.s))break}__art.items.forEach(i=>{i.play=false;i.on=false})};
+window.draw=(t,still)=>{const [w,h]=__art.items,E=8.6;
+ const show=(e,o,y=0)=>{e.style.opacity=o;e.style.transform=`translateY(${y}px)`};
+ show($('a'),(1-seg(t,5.1,5.5)),0);show($('b'),out(seg(t,6.6,7.2)),(1-out(seg(t,6.6,7.4)))*40);
+ const s=still?1:out(seg(t,E,E+1.15));$('end').style.visibility=s>0?'visible':'hidden';$('sheet').style.transform=`translateY(${(1-s)*640}px)`;$('open').style.opacity=1-seg(t,E+.1,E+.9);$('open').style.visibility=t>E+1.2||still?'hidden':'visible';
+ document.querySelectorAll('.sheetcard h1 b').forEach((b,i)=>{b.style.transform=still?'none':`translateY(${(1-out(seg(t,E+.55+i*.13,E+1.35+i*.13)))*110}%)`});
+ document.querySelectorAll('.sheetcard .sub,.sheetcard .url').forEach((e,i)=>show(e,still?1:out(seg(t,E+1.1+i*.15,E+1.8+i*.15)),still?0:(1-out(seg(t,E+1.1+i*.15,E+1.9+i*.15)))*24));
+ if(!still&&t<E+1.2){w.t=WHIRL0+t;__art.frame(w)}if(still||t>=E-.05){h.t=still??Math.max(0,HERO0+t-E);__art.frame(h)}};
+</script></body></html>

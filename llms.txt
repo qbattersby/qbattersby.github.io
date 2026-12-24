@@ -1,0 +1,60 @@
+# Quinn Battersby, Battersby Web Development
+
+> I’m Quinn: senior web developer, entrepreneur, husband and father of three in Delhi, Ontario. Custom WordPress websites and custom software for agencies, businesses and organizations. Building for the web since 2008.
+
+- Location: Delhi, Ontario, Canada
+- Works in: Kitchener, Waterloo, Cambridge, Norfolk County, Simcoe, Tillsonburg, and remotely
+- Specialty: custom WordPress design and development. Also works in PHP, JavaScript, TypeScript, React, Next.js, Vue, Sass, Tailwind and Swift, and builds on WooCommerce, SoCast and Sportsheadz
+- Price: small custom WordPress websites start at $2,000 CAD plus HST. The first conversation is free
+- Contact: quinn@battersby.ca, 226-338-1659, https://qbattersby.com/#contact
+
+## Services
+- [Figma to WordPress Developer for Agencies](https://qbattersby.com/agency-wordpress-development/): Senior WordPress developer for agencies in Kitchener–Waterloo and beyond. Figma designs built as fast, accessible, easy-to-edit WordPress sites.
+- [Custom WordPress Development & Design](https://qbattersby.com/custom-wordpress-development/): Custom WordPress website design and development by Quinn Battersby in Delhi, Ontario. Distinctive, fast and easy to edit, from $2,000 + HST.
+- [WordPress Maintenance & Support](https://qbattersby.com/wordpress-maintenance-support/): I fix and maintain WordPress sites: broken forms, updates, slow pages and editing problems. Small jobs are fine. Based in Ontario.
+- [Custom Software & AI Automation in Ontario](https://qbattersby.com/custom-software-development/): Custom software, integrations and practical AI by Quinn Battersby in Ontario. Help with scope, approach, build and security, from an 18-year developer.
+- [Kitchener–Waterloo Web Design & WordPress](https://qbattersby.com/kitchener-waterloo-website-design/): WordPress design and development in Kitchener, Waterloo and Cambridge. Work includes Waterloo Public Library, DESCH and Denaeyer Mechanical.
+- [Norfolk County Web Designer in Delhi, ON](https://qbattersby.com/norfolk-county-website-design/): Web designer and WordPress developer in Delhi, Ontario. Websites for businesses and clubs in Simcoe, Port Dover, Waterford and Tillsonburg.
+
+## Case studies
+- [RWDI](https://qbattersby.com/work/rwdi/): How I built RWDI’s WordPress site: 36 flexible blocks, an animated homepage, regional content and a custom map of its offices and project countries.
+- [DESCH North America](https://qbattersby.com/work/desch-north-america/): A connected product catalogue for DESCH North America in WordPress, with product comparisons, repair stories, downloads and 27 custom blocks.
+- [Waterloo Public Library](https://qbattersby.com/work/waterloo-public-library/): How the Waterloo Public Library website pulls books, covers, events and registration status from the library’s own systems into WordPress.
+- [Amplify Care](https://qbattersby.com/work/amplify-care/): How I built Amplify Care’s full WordPress site on one system: 21 custom blocks, nine page headers, a filterable tool directory, resources, teams and events.
+- [Denaeyer Mechanical](https://qbattersby.com/work/denaeyer-mechanical/): Website design and development for a Cambridge, Ontario HVAC company: service pages, a portfolio, interactive illustrations and a reviews plugin.
+- [Delhi Minor Baseball](https://qbattersby.com/work/delhi-minor-baseball/): Delhi Minor Baseball’s website, rebuilt from the ground up: a clear, accessible Sportsheadz design, a regional club finder and a volunteer guide.
+- [Ontario Seed Company](https://qbattersby.com/work/osc-seeds/): A WooCommerce store for Ontario Seed Company (OSC Seeds): back-end performance issues fixed, faster checkout, refined product pages and tools for busy season.
+- [Simcoe Xtreme Volleyball Club](https://qbattersby.com/work/simcoe-xtreme-volleyball/): Brand direction, website design and WordPress development for a Norfolk County volleyball club, from five first concepts to a site its volunteers can run.
+- [How I build for agencies](https://qbattersby.com/work/agency-wordpress-builds/): How I turn an agency’s design into a WordPress system that account managers, marketers and clients can all use without losing the polish.
+
+## Software by Quinn Battersby
+- [Racklight](https://qbattersby.com/work/racklight/): Racklight is a Mac app for local web development by Quinn Battersby: a fast web server on your own computer, with PHP, databases, email and logs built in.
+- [Forme](https://qbattersby.com/work/forme/): Forme is a WordPress starter theme by Quinn Battersby. Developers set the design once, and clients build pages from blocks that are easy to edit.
+- [Watts or Die](https://qbattersby.com/work/watts-or-die/): Watts or Die is a cycling widget for iPhone and a Garmin watch face by Quinn Battersby. It reads sleep, training, races and weather, then makes one call.
+- [Spellbook](https://qbattersby.com/work/spellbook/): Spellbook is a free Mac app by Quinn Battersby: a spellbook of prompts for wrangling AI coding agents. Search it, copy one, and add your own.
+
+## Selected clients
+- RWDI: Climate and performance engineering for buildings and infrastructure
+- DESCH North America: Industrial clutches, gears and drive technology
+- Waterloo Public Library: Catalogue search, events, services and locations for a city library
+- Amplify Care: Digital tools for primary care and health organizations
+- Denaeyer Mechanical: Heating, cooling and refrigeration in Cambridge, Ontario
+- Simcoe Xtreme Volleyball Club: Youth volleyball in Norfolk County, from Smashball to rep teams
+- Delhi Minor Baseball: Programs, schedules and registration for Delhi’s ball players
+- Ontario Seed Company: Online seed store for home gardeners and retailers
+- Vanderbloemen: Staffing for churches, schools and nonprofits
+- Riveron: Business advisory for finance leaders and private equity
+- Monarch Quantum: Light engines for quantum computing
+- Encircle: Field documentation software for restoration contractors
+- Siegel+Gale: Global brand strategy and design consultancy
+- New Nithview: Fundraising site for a new long-term care home in New Hamburg
+
+## Common questions
+- Can you do the design as well as the development? Yes. I can take a project from a blank page to launch, or work from designs your team already has. Either way, you get my eye on it.
+- Can I update the website myself? Yes. You can edit text, photos and pages, and I’ll show you how before we finish.
+- Do you work with agencies? Yes, a lot. I join early, help shape the build, and deliver a site your team and your client can edit.
+- Do you only work in WordPress? No. WordPress is my specialty, but I also build online stores, web apps, Mac software, maps, calculators and integrations. I work in PHP, JavaScript, TypeScript, React, Vue and Swift, among others, and on hosted platforms such as SoCast and Sportsheadz.
+- Can you build software as well as websites? Yes. I build internal tools, integrations, customer portals, apps and practical AI, and I can help you decide what’s worth building.
+- Can you help with my existing WordPress site? Yes. Send me the address and tell me what’s wrong.
+- What do you need from me to estimate a project? A few sentences, a link to your current site, and your deadline and budget if you have them.
+- Can we meet in person? Yes. I’m based in Delhi, Ontario, and work with clients in Norfolk County, Kitchener–Waterloo and remotely.

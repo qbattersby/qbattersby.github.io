@@ -32,6 +32,9 @@ function harness({ hostname = 'qbattersby.com', pathname = '/', dataLayer } = {}
       assert.equal(tag, 'script');
       return [firstScript];
     },
+    getElementById: () => null,
+    querySelector: () => null,
+    documentElement: { classList: { toggle() {} } },
     addEventListener(name, handler) {
       const callbacks = listeners.get(name) || [];
       callbacks.push(handler);
@@ -40,7 +43,7 @@ function harness({ hostname = 'qbattersby.com', pathname = '/', dataLayer } = {}
   };
   const window = { location: { hostname, pathname } };
   if (dataLayer !== undefined) window.dataLayer = dataLayer;
-  const context = vm.createContext({ window, document });
+  const context = vm.createContext({ window, document, localStorage: { getItem: () => null }, matchMedia: () => ({ matches: true }), addEventListener() {}, dispatchEvent() {}, CustomEvent: class {} });
 
   return {
     window,
@@ -78,38 +81,16 @@ test('analytics does not insert scripts or create queues on local and preview ho
   }
 });
 
-test('each production homepage loads the existing GTM and queues Mixpanel initialization once', () => {
+test('production pages load Tag Manager once and nothing else', () => {
   for (const hostname of productionHosts) {
-    for (const pathname of ['/', '/index.html']) {
-      const h = harness({ hostname, pathname });
-      h.analytics();
-      assert.deepEqual(h.scripts.map((script) => script.src), [
-        'https://www.googletagmanager.com/gtm.js?id=GTM-T897BK',
-        '//cdn.mxpnl.com/libs/mixpanel-2.2.min.js'
-      ]);
-      assert.ok(h.scripts.every((script) => script.async === true));
-      assert.equal(h.window.dataLayer.length, 1);
-      assert.equal(h.window.dataLayer[0].event, 'gtm.js');
-      assert.ok(Number.isFinite(h.window.dataLayer[0]['gtm.start']));
-      assert.equal(h.window.mixpanel._i.length, 1);
-      assert.deepEqual(plain(h.window.mixpanel._i[0]), [
-        'c92a5986631ed0a4b6c19404c128f2b0',
-        { debug: false, track_pageview: true, persistence: 'localStorage' },
-        'mixpanel'
-      ]);
-      assert.deepEqual(plain(Array.from(h.window.mixpanel)), [['track', 'Homepage Loaded']]);
-    }
-  }
-});
-
-test('production service and utility pages load GTM without homepage Mixpanel tracking', () => {
-  for (const hostname of productionHosts) {
-    for (const pathname of ['/custom-wordpress-development/', '/figma-to-wordpress/', '/wordpress-maintenance-support/', '/thank-you.html', '/404.html']) {
+    for (const pathname of ['/', '/index.html', '/custom-wordpress-development/', '/work/delhi-minor-baseball/', '/privacy/', '/thank-you.html', '/404.html']) {
       const h = harness({ hostname, pathname });
       h.analytics();
       assert.deepEqual(h.scripts.map((script) => script.src), ['https://www.googletagmanager.com/gtm.js?id=GTM-T897BK']);
+      assert.equal(h.scripts[0].async, true);
       assert.equal(h.window.dataLayer.length, 1);
       assert.equal(h.window.dataLayer[0].event, 'gtm.js');
+      assert.ok(Number.isFinite(h.window.dataLayer[0]['gtm.start']));
       assert.equal(h.window.mixpanel, undefined);
     }
   }
@@ -117,7 +98,7 @@ test('production service and utility pages load GTM without homepage Mixpanel tr
 
 test('analytics retains events already in the data layer', () => {
   const queue = [{ event: 'existing_event' }];
-  const h = harness({ pathname: '/figma-to-wordpress/', dataLayer: queue });
+  const h = harness({ pathname: '/agency-wordpress-development/', dataLayer: queue });
   h.analytics();
   assert.equal(h.window.dataLayer, queue);
   assert.equal(queue.length, 2);
@@ -129,10 +110,10 @@ test('contact intent distinguishes form, email and phone on both production host
   for (const hostname of productionHosts) {
     const h = harness({ hostname });
     h.site();
-    h.click({ 'data-open': 'contactForm', 'data-enquiry-context': 'business-website' });
+    h.click({ href: '#contact', 'data-enquiry-context': 'business-website' });
     h.click({ href: 'mailto:quinn@battersby.ca', 'data-enquiry-context': 'figma-development' });
     h.click({ href: 'tel:+12263381659', 'data-enquiry-context': 'norfolk-county' });
-    h.click({ 'data-open': 'contactForm', 'data-enquiry-context': 'custom-software' });
+    h.click({ href: '#contact', 'data-enquiry-context': 'custom-software' });
     assert.deepEqual(plain(h.window.dataLayer), [
       { event: 'contact_intent', contact_method: 'form', enquiry_context: 'business-website' },
       { event: 'contact_intent', contact_method: 'email', enquiry_context: 'figma-development' },
@@ -147,7 +128,7 @@ test('local and preview contact controls emit no analytics events', () => {
   for (const hostname of previewHosts) {
     const h = harness({ hostname });
     h.site();
-    h.click({ 'data-open': 'contactForm', 'data-enquiry-context': 'business-website' });
+    h.click({ href: '#contact', 'data-enquiry-context': 'business-website' });
     h.click({ href: 'mailto:quinn@battersby.ca' });
     h.click({ href: 'tel:+12263381659' });
     assert.equal(h.window.dataLayer, undefined, hostname);
@@ -183,11 +164,11 @@ test('unrelated clicks and targets without closest do not create an intent event
 });
 
 test('a contact click appends intent without replacing the analytics initialization', () => {
-  const h = harness({ pathname: '/figma-to-wordpress/' });
+  const h = harness({ pathname: '/agency-wordpress-development/' });
   h.analytics();
   const queue = h.window.dataLayer;
   h.site();
-  h.click({ 'data-open': 'contactForm', 'data-enquiry-context': 'agency-development' });
+  h.click({ href: '#contact', 'data-enquiry-context': 'agency-development' });
   assert.equal(h.window.dataLayer, queue);
   assert.deepEqual(queue.map((event) => event.event).join(','), 'gtm.js,contact_intent');
   assert.equal(h.scripts.length, 1);

@@ -1,48 +1,20 @@
 {
-  "name": "foundation-sites-template",
-  "version": "1.1.1",
-  "description": "Basic template for a new Foundation for Sites project.",
-  "main": "gulpfile.js",
-  "scripts": {
-    "start": "gulp",
-    "build": "gulp sass"
-  },
-  "author": "Foundation Yetinauts <contact@get.foundation> (https://get.foundation)",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/foundation/foundation-sites/issues",
-    "email": "contact@get.foundation"
-  },
+  "name": "qbattersby.com",
+  "version": "2.0.0",
+  "private": true,
+  "description": "The website of Quinn Battersby, Battersby Web Development",
   "engines": {
-    "node": ">=18.0"
+    "node": ">=20"
   },
-  "dependencies": {
-    "dotenv": "^16.4.7",
-    "foundation-sites": "latest",
-    "jquery": ">=3.6.0",
-    "motion-ui": "latest",
-    "what-input": ">=5.2.10"
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "art": "node tools/art.mjs && node tools/build.mjs",
+    "images": "node tools/images.mjs",
+    "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
-    "autoprefixer": "^10.4.15",
-    "browser-sync": "^2.29.3",
-    "gulp": "^4.0.2",
-    "gulp-plumber": "^1.2.1",
-    "gulp-postcss": "^10.0.0",
-    "gulp-sass": "^5.1.0",
-    "gulp-sourcemaps": "^3.0.0",
-    "gulp-tinypng-compress": "^1.2.5",
-    "postcss": "^8.4.28",
-    "sass-embedded": "^1.79.3",
+    "esbuild": "^0.25.0",
     "sharp": "^0.33.5",
-    "tinify": "^1.7.1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/foundation/foundation-sites-template.git"
-  },
-  "private": true,
-  "browserslist": [
-    "last 2 versions"
-  ]
+    "three": "0.188.0"
+  }
 }

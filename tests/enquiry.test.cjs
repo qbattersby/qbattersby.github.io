@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../js/enquiry.js'), 'utf8');
 
-function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse } = {}) {
+function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse, referrer = '', formContext, storage = new Map() } = {}) {
   const listeners = {};
   const documentListeners = {};
   const requests = [];
@@ -20,15 +20,20 @@ function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse } = 
     project_type: 'A website', budget_range: '', ideal_timeline: ''
   };
   const attributes = {};
+  const selectListeners = {};
+  const select = { value: '', dataset: {}, addEventListener: (name, handler) => { selectListeners[name] = handler; } };
+  const priceNote = { hidden: true };
+  const parts = { '[type="submit"]': button, '[data-enquiry-status]': status, '[name="project_type"]': select, '[data-price-note]': priceNote };
   const form = {
-    dataset: {},
+    dataset: formContext ? { context: formContext } : {},
     reportValidity: () => valid,
-    querySelector: (selector) => selector === '[type="submit"]' ? button : status,
+    querySelector: (selector) => parts[selector] || null,
     setAttribute: (name, value) => { attributes[name] = value; },
     addEventListener: (name, handler) => { listeners[name] = handler; }
   };
   const window = {
-    location: { hostname, assign: (url) => navigations.push(url) },
+    location: { hostname, pathname: '/agency-wordpress-development/', assign: (url) => navigations.push(url) },
+    sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     dataLayer: [],
     AbortController,
     FormData: class { constructor() { return Object.entries(fields); } },
@@ -40,12 +45,15 @@ function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse } = 
     clearTimeout: (id) => timers.delete(id)
   };
   const document = {
+    referrer,
     querySelectorAll: () => [form],
     addEventListener: (name, handler) => { documentListeners[name] = handler; }
   };
-  vm.runInNewContext(script, { window, document });
+  vm.runInNewContext(script, { window, document, URL });
   return {
-    window, requests, navigations, status, button, fields, attributes,
+    window, requests, navigations, status, button, fields, attributes, select, priceNote, storage,
+    choose: (value) => { select.value = value; selectListeners.change(); },
+    type: () => listeners.input(),
     submit: () => listeners.submit({ preventDefault() {} }),
     context: (value) => documentListeners.click({ target: { closest: () => ({ getAttribute: () => value }) } }),
     runTimers: (delay) => [...timers.entries()].forEach(([id, timer]) => {
@@ -117,13 +125,13 @@ test('unknown or missing enquiry context cannot leak into analytics', async () =
 test('software enquiries retain their service context without exposing project details', async () => {
   const h = harness();
   h.context('custom-software');
-  h.fields.project_type = 'A custom business tool or SaaS product';
+  h.fields.project_type = 'Custom software or a business tool';
   await h.submit();
   assert.equal(h.window.dataLayer.length, 1);
   const lead = h.window.dataLayer[0];
   assert.equal(lead.enquiry_context, 'custom-software');
   assert.equal(lead.event, 'generate_lead');
-  assert.doesNotMatch(JSON.stringify(lead), /Private project notes|person@example|SaaS/);
+  assert.doesNotMatch(JSON.stringify(lead), /Private project notes|person@example|Custom software/);
 });
 
 test('pending requests disable submission and prevent duplicate requests', async () => {
@@ -253,4 +261,57 @@ test('timeout recovery still works when AbortController is unavailable', async (
   assert.equal(h.button.disabled, false);
   assert.equal(h.status.dataset.state, 'error');
   assert.equal(h.window.dataLayer.length, 0);
+});
+
+test('the message says which page and context it came from, and carries the visit history', async () => {
+  const h = harness();
+  let sent = 0;
+  h.window.QBVisitor = { details: () => ({ reference: 'QB-TESTTEST', found_you_through: 'www.google.com', pages_viewed: 'Visit 1: / (12s)' }), sent: () => { sent += 1; } };
+  h.context('figma-development');
+  await h.submit();
+  const payload = JSON.parse(h.requests[0][1].body);
+  assert.equal(payload.enquiry_page, '/agency-wordpress-development/');
+  assert.equal(payload.enquiry_context, 'figma-development');
+  assert.equal(payload.found_you_through, 'www.google.com');
+  assert.equal(payload.reference, 'QB-TESTTEST');
+  assert.equal(payload.subject, 'New enquiry from Test person: A website');
+  assert.equal(sent, 1);
+});
+
+test('a failed message never links the visitor to an enquiry', async () => {
+  const h = harness({ fetchResponse: async () => ({ ok: false, json: async () => ({ success: false }) }) });
+  let sent = 0;
+  h.window.QBVisitor = { details: () => ({}), sent: () => { sent += 1; } };
+  await h.submit();
+  assert.equal(sent, 0);
+});
+
+test('starting the form is counted once, without what was typed', () => {
+  const h = harness();
+  h.type();
+  h.type();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.window.dataLayer)), [{ event: 'contact_intent', contact_method: 'form_started', enquiry_context: 'generic' }]);
+  const local = harness({ hostname: 'qb-current.test' });
+  local.type();
+  assert.equal(local.window.dataLayer.length, 0);
+});
+
+test('the service follows the button until the visitor picks one', () => {
+  const h = harness();
+  h.context('business-website');
+  assert.equal(h.select.value, 'A new website or redesign');
+  assert.equal(h.priceNote.hidden, false);
+  h.context('custom-software');
+  assert.equal(h.select.value, 'Custom software or a business tool');
+  assert.equal(h.priceNote.hidden, true);
+  h.choose('Something else');
+  h.context('business-website');
+  assert.equal(h.select.value, 'Something else');
+});
+
+test('a form on the page uses its own context', async () => {
+  const h = harness({ formContext: 'wordpress-support' });
+  assert.equal(h.select.value, 'WordPress fixes or maintenance');
+  await h.submit();
+  assert.equal(h.window.dataLayer[0].enquiry_context, 'wordpress-support');
 });

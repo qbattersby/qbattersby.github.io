@@ -1,4 +1,22 @@
+# Everyone is welcome, including AI search and assistants.
 User-agent: *
 Allow: /
+Disallow: /thank-you.html
+
+# Named here so the intent is clear
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Applebot
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /thank-you.html
 
 Sitemap: https://qbattersby.com/sitemap.xml

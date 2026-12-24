@@ -4,9 +4,8 @@ git
 .idea
 .env
 .DS_Store
-node_modules/
+node_modules
 npm-debug.log
-optimize-images.js
 
 # Local review pages must not be published by GitHub Pages.
 /social-preview/
