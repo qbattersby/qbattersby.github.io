@@ -1,12 +1,12 @@
 // The fictional website that every graphic is about, at three sizes. Same parts, different arrangement.
 import { T, C, mat, Slab, Face, Picture, Lake, rect, type, bars, FONT } from './kit.js';
 export const COPY = { a: ['A day by', 'the lake.'], b: ['Stay for', 'the sunset.'] };
-const SMALL = [['Sand, clay bluffs and a lighthouse', 'you can climb on weekends.'], ['Bring a blanket. The best seats', 'are on the west side of the pier.']];
+const SMALL = [['Sand, clay bluffs, and a path down', 'to the water. Dogs welcome.'], ['Bring a blanket. The best seats', 'are on the west side of the pier.']];
 export const headline = (g, w, h, lines, size, fill = C.ink) => lines.forEach((l, i) => type(g, l, .02, size * (.86 + i * .98), size, 750, fill, -.045));
 export const under = (g, size, k = 0, s = .148, a = 1) => SMALL[k].forEach((l, i) => type(g, l, .03, size * 2.36 + i * s * 1.5, s, 500, `rgba(70,92,124,${a})`, -.01));
 /** One set of lake pictures per graphic: live daylight, live sunset, and a still night. */
 export const lakes = ({ sunset = false } = {}) => { const L = { day: new Lake(.12), night: new Lake(1.72, { w: 640, live: false }), dusk: new Lake(1, sunset ? {} : { w: 640, live: false }) }; L.tick = (r, t) => { L.day.tick(r, t); L.dusk.tick(r, t); L.night.tick(r, t); }; return L; };
-const cards = [['Trails', '14 km along the bluffs', 'day', [.12, .47, .30]], ['Beaches', 'Swimming, June to September', 'dusk', [.80, .24, .46]], ['Events', 'Supper by the light, Saturdays', 'night', [.33, .60, .42]]];
+const cards = [['Trails', '14 km along the bluffs', 'day', [.12, .47, .30]], ['Beaches', 'Swimming, June to September', 'dusk', [.80, .24, .46]], ['Events', 'Supper on the sand, Saturdays', 'night', [.33, .60, .42]]];
 const wave = (g, x, y, s, c) => { g.strokeStyle = c; g.lineWidth = s * .13; g.lineCap = 'round'; g.beginPath(); for (let k = 0; k < 2; k++) { const q = y + s * (.36 + k * .3); g.moveTo(x, q); g.bezierCurveTo(x + s * .25, q - s * .24, x + s * .32, q - s * .24, x + s * .5, q); g.bezierCurveTo(x + s * .68, q + s * .24, x + s * .75, q + s * .24, x + s, q); } g.stroke(); };
 const sheet = o => mat('#ffffff', { roughness: .62, clearcoat: .15, ...o });
 const slab = (w, h, d, m, r, draw, o) => { const g = new T.Group(), s = new Slab(w, h, d, m, r); g.add(s); g.slab = s; if (draw) { g.face = new Face(w, h, draw, { z: d + .006, ...o }); g.add(g.face); } g.W = w; g.H = h; return g; };

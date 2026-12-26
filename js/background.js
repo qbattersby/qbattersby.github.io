@@ -1,4 +1,4 @@
-// The background: depth lines from a lake chart, drifting slowly, lit as a lighthouse beam passes over.
+// The background: depth lines from a lake chart, drifting slowly, lit by a soft light that wanders across them.
 // The lake bed is a handful of sine waves, so its slope is known exactly at every point. That keeps each line
 // the same width and smooth at any resolution, and makes a frame cheap enough to draw at the screen's full speed.
 (() => {
@@ -27,9 +27,9 @@ void main(){
   float fine=1.-smoothstep(z*.5-.55,z*.5+.75,e2.x),bold=1.-smoothstep(z*.85-.55,z*.85+.75,e2.y);
   float depth=smoothstep(-.75,.85,f-s*.03);
   vec3 col=mix(vec3(.027,.078,.168),vec3(.106,.243,.412),depth*.9);
-  vec2 v=q-o;float D=length(v),side=dot(v,l.xy)/D,beam=smoothstep(.955,1.,side)*exp(-D*.5),core=smoothstep(.992,1.,side)*exp(-D*.75);
-  col+=vec3(.20,.18,.12)*(beam*.30+core*.16)+vec3(.02,.045,.08)*near;
-  col+=(fine*.075+bold*.13)*flat_*vec3(.58,.80,1.)*(1.+2.4*beam+1.0*near);
+  vec2 v=q-o;float D=length(v),side=dot(v,l.xy)/D,glow=smoothstep(.45,1.,side)*exp(-D*.62);
+  col+=vec3(.055,.085,.12)*glow+vec3(.02,.045,.08)*near;
+  col+=(fine*.075+bold*.13)*flat_*vec3(.58,.80,1.)*(1.+1.7*glow+1.0*near);
   col+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.0085;
   gl_FragColor=vec4(col,1.);
 }`;
@@ -55,9 +55,7 @@ void main(){
     };
     const run = () => { cancelAnimationFrame(raf); last = 0; if (!still && !paused && !document.hidden) raf = requestAnimationFrame(loop); };
     size(); draw(); c.classList.add('is-on'); if (gl.getError()) return;
-    // Changing pages: the water glides to its new place and the lighthouse makes one full turn.
-    // The phone menu shows the whole lake, so all of it is drawn until the menu has gone.
-    document.addEventListener('menu', e => { away = e.detail !== 'gone'; measure(); if (still || paused) draw(); });
+    // Changing pages: the water glides to its new place and the light makes one full turn.
     document.addEventListener('page:leave', () => { away = true; covers = []; if (!still && !paused) trip = 1; });
     document.addEventListener('page:enter', () => { const far = vh * 2.2; sy = Math.max(scrollY - far, Math.min(scrollY + far, sy)); if (still || paused) { sy = scrollY; draw(); } });
     document.addEventListener('page:done', () => { away = false; measure(); });

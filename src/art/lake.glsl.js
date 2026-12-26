@@ -1,4 +1,4 @@
-// The Lake Erie shore, computed for every pixel: sky, clouds, water, bluffs, a lighthouse and beach grass.
+// The Lake Erie shore, computed for every pixel: sky, clouds, water, bluffs and beach grass.
 // mood 0 is mid-morning, 1 is sunset, 2 is night. Everything between them works too.
 export const LAKE = `
 precision highp float;
@@ -25,24 +25,17 @@ vec3 stars(vec2 p,vec3 c){float k=clamp(mood-1.,0.,1.);if(k<.01||p.y<HZ)return c
 // ragged tree line
 float trees(float x,float s,float amp){float a=abs(fract(x*s*3.1+.4*N(vec2(x*s*2.,1.)))-.5)*2.,b=abs(fract(x*s*7.3+.5*N(vec2(x*s*3.,8.)))-.5)*2.;return (F(vec2(x*s,s))*.72+pow(1.-a,1.6)*.20*N(vec2(x*s*3.1,5.))+pow(1.-b,1.4)*.13+N(vec2(x*s*30.,9.))*.06)*amp;}
 float cliff(float x){float e=smoothstep(-.06,-.52,x);return .075*e+.028*e*F3(vec2(x*5.,2.))+.035*smoothstep(-.5,-1.3,x)-.014*smoothstep(-.22,-.05,x);}
-float tower(vec2 p,out float side){vec2 q=(p-vec2(-.335,HZ+.048))/.205;side=q.x;float w=mix(.082,.052,clamp(q.y/.80,0.,1.)),b=0.;
- b=max(b,step(0.,q.y)*step(q.y,.80)*smoothstep(w+.008,w-.004,abs(q.x)));side/=w;
- b=max(b,step(.80,q.y)*step(q.y,.832)*smoothstep(.088,.080,abs(q.x)));b=max(b,step(.832,q.y)*step(q.y,.945)*smoothstep(.047,.041,abs(q.x)));
- float rf=(1.045-q.y)*.62;b=max(b,step(.945,q.y)*step(q.y,1.045)*smoothstep(rf+.006,rf-.004,abs(q.x)));b=max(b,step(1.04,q.y)*step(q.y,1.10)*smoothstep(.008,.004,abs(q.x)));return b;}
 float grass(vec2 p,float s,float h,float blur){float o=0.,x=p.x*s;for(int k=-3;k<=3;k++){float i=floor(x)+float(k),a=H(vec2(i,s)),b=H(vec2(i,s+4.)),ht=h*(.35+.85*a*a+.2*b);if(p.y>ht)continue;float u=clamp(p.y/ht,0.,1.),lean=(b-.30)*2.1+.16*sin(t*.8+i*.21+b*5.),cx=i+a*.9+lean*u*u*1.5,wd=mix(.085,.008,u*u);o=max(o,smoothstep(wd+blur,wd-blur*.4,abs(x-cx))*smoothstep(1.,.88,u));}return o;}
 void main(){vec2 uv=gl_FragCoord.xy/r,p=vec2((uv.x-.5)*1.6,uv.y),S=sunP();vec3 c;
  vec3 haze=pick(vec3(.64,.73,.78),vec3(.86,.48,.28),vec3(.045,.08,.13)),key=pick(vec3(1.,.95,.86),vec3(1.25,.66,.32),vec3(.20,.27,.36)),amb=pick(vec3(.40,.48,.56),vec3(.24,.20,.28),vec3(.02,.034,.06));
  if(p.y>HZ){c=stars(p,sky(p));c=clouds(p,c);
   float d=length(p-S);vec3 disc=pick(vec3(1.),vec3(2.0,1.55,.95),vec3(.92,.96,1.));float rad=pick1(.0,.034,.020);c=mix(c,disc,smoothstep(rad+.004,rad-.003,d)*clamp(rad*60.,0.,1.));
-  // light from the lamp
-  vec2 lp=vec2(-.335,HZ+.048+.205*.885),v=p-lp;float an=atan(v.y,v.x),sw=t*.35,k=pick1(0.,.25,1.);float bm=pow(max(0.,cos((an-.10*sin(sw))*1.)),260.)*smoothstep(0.,.05,v.x)*exp(-abs(v.x)*1.1);c+=k*(bm*.42)*vec3(1.,.86,.58);
  }else{float y=HZ-p.y,z=.055/(y+.0035);vec2 w=vec2(p.x*z*9.,z*22.);float far=exp(-y*16.);
   float n1=N(w*vec2(.55,1.)+vec2(t*.10,t*.55))-.5,n2=N(w*vec2(1.5,2.4)+vec2(-t*.16,t*.8)+7.)-.5,n3=N(w*vec2(4.2,6.)+vec2(t*.2,t*1.15))-.5;float sl=(n1*1.1+n2*.75+n3*.45)*mix(1.,.35,far);
   float ry=HZ+y*.92+.02+abs(sl)*.26*(.25+y*2.);vec3 ref=sky(vec2(p.x+sl*.05,ry));if(det>.5)ref=clouds(vec2(p.x+sl*.05,ry),ref);
   vec3 deep=pick(vec3(.045,.155,.225),vec3(.05,.075,.135),vec3(.006,.015,.032));float fr=mix(.20,.92,pow(1.-clamp(y*2.4,0.,1.),2.2))+sl*.22;c=mix(deep,ref*.94,clamp(fr,0.,1.));
   float gx=(p.x-S.x)/(.028+y*pick1(.62,.40,.34)),path=exp(-gx*gx),sp=smoothstep(.16,.62,sl+.30+.10*path);c+=path*sp*pick(vec3(.34,.33,.30),vec3(1.35,.68,.26),vec3(.26,.32,.38))*mix(1.,.55,smoothstep(0.,.35,y));
-  c=mix(c,haze,far*pick1(.55,.42,.5)*smoothstep(.045,0.,y));
-  float rx=exp(-pow((p.x+.335+sl*.03)/.018,2.));c+=rx*pick1(0.,.10,.5)*exp(-y*7.)*vec3(1.,.8,.5)*(.5+sl);}
+  c=mix(c,haze,far*pick1(.55,.42,.5)*smoothstep(.045,0.,y));}
  {float bl=smoothstep(-.02,-.45,p.x)*smoothstep(HZ-.15,HZ-.03,p.y)*step(p.y,HZ);c=mix(c,amb*vec3(.16,.17,.13)+.05*key*N(vec2(p.x*40.,p.y*260.+t)),bl*.55*(.55+.45*N(vec2(p.x*14.,p.y*190.+t*.6))));}
  // far shore on the right
  float fy=HZ+.004+.018*smoothstep(-.1,.9,p.x)*F3(vec2(p.x*4.,5.))+.010*smoothstep(.1,.8,p.x);if(p.x>.0){float a=smoothstep(fy+.0025,fy-.001,p.y)*step(HZ-.002,p.y)*smoothstep(.02,.22,p.x);c=mix(c,mix(amb*.8,haze,.62),a*.85);}
@@ -53,11 +46,6 @@ void main(){vec2 uv=gl_FragCoord.xy/r,p=vec2((uv.x-.5)*1.6,uv.y),S=sunP();vec3 c
   float veg=smoothstep(.45,.62,F(vec2(p.x*16.,p.y*20.)+4.)+(p.y-top)*7.+.12);rock=mix(rock,vec3(.10,.145,.07)*(amb*1.5+key*(.35+.5*face)),veg);c=mix(c,mix(rock,haze,.10),edge);
   float ty=top+tr,ta=smoothstep(ty+.002,ty-.003,p.y)*smoothstep(top-.012,top-.002,p.y)*smoothstep(-.10,-.2,p.x);float leaf=F(vec2(p.x*46.,p.y*52.)),rim=smoothstep(ty-.028,ty,p.y);vec3 tree=mix(vec3(.030,.055,.032),vec3(.135,.19,.075),leaf)*(amb*1.25+key*(.22+.75*rim*leaf+.25*smoothstep(-.9,-.4,p.x)));c=mix(c,mix(tree,haze,.07),ta);
  }
- {float sd,b=tower(p,sd);float sh=.42+.58*smoothstep(-.95,.75,sd),q=(p.y-HZ-.048)/.205;vec3 wh=vec3(.90,.88,.83)*(amb*1.05+key*sh*.72);float band=step(.80,q);vec3 cap=vec3(.25,.055,.04)*(amb*1.6+key*sh);wh=mix(wh,cap,band);float win=step(abs(sd),.16)*(step(.20,q)*step(q,.25)+step(.50,q)*step(q,.55));wh=mix(wh,vec3(.05,.07,.10),win);
-  float lamp=step(.832,q)*step(q,.945);vec3 lm=mix(vec3(.30,.36,.40),vec3(2.2,1.6,.85),pick1(.12,.8,1.));wh=mix(wh,lm,lamp*(1.-step(.0,sin(sd*7.))*.18));c=mix(c,wh,b);
-  vec2 lp=vec2(-.335,HZ+.048+.205*.885);float gl=exp(-length(p-lp)*mix(46.,17.,clamp(mood-1.,0.,1.)));c+=gl*pick1(.0,.35,.85)*vec3(1.,.78,.45);
-  // keeper's house
-  vec2 h=(p-vec2(-.424,HZ+.060))/vec2(.040,.026);float rf=1.-abs(h.x)*.62,bd=step(abs(h.x),.92)*step(-.6,h.y)*step(h.y,.52),ro=step(.50,h.y)*step(h.y,1.22-abs(h.x)*.70);c=mix(c,vec3(.74,.71,.65)*(amb+key*mix(.30,.62,step(.18,h.x))),bd);c=mix(c,vec3(.16,.12,.11)*(amb*1.6+key*mix(.7,1.25,step(.0,h.x))),ro);float wn=bd*step(abs(abs(h.x)-.42),.13)*step(abs(h.y-.02),.20);c=mix(c,mix(vec3(.07,.09,.12),vec3(1.5,1.0,.45),pick1(0.,.75,1.)),wn);}
  // beach: wet sand holds the sky, then dry sand
  float wv=.012*sin(p.x*3.1+t*.35)+.010*N(vec2(p.x*5.,t*.25))+.006*N(vec2(p.x*16.,t*.4)),by=.155-.105*p.x*.62+wv,dy=by-.050+.012*N(vec2(p.x*6.,2.));
  if(p.y<by+.03){float a=smoothstep(by+.002,by-.004,p.y);vec3 sand=mix(vec3(.46,.375,.27),vec3(.74,.63,.47),F(vec2(p.x*9.,p.y*34.))*.7+.18*H(floor(gl_FragCoord.xy*.7)))*(amb*.9+key*pick1(.62,.44,.6));vec3 wet=mix(sand*.36,sky(vec2(p.x,HZ+(by-p.y)*1.6+.03)),pick1(.42,.55,.5));vec3 s=mix(sand,wet,smoothstep(dy-.012,dy+.022,p.y));c=mix(c,s,a);

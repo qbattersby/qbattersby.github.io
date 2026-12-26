@@ -23,7 +23,7 @@ const social = l => `<ul class="social">${l.map(k => `<li><a href="${C.site[k]}"
 const pause = '<button class="motion" type="button" data-motion hidden>Pause motion</button>';
 
 // ---- frame -------------------------------------------------------------------------------------
-const head = o => { let m = o.noindex ? `<title>${esc(o.title)}</title>\n<meta name="robots" content="noindex,follow">\n<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">` : SEO.metaTags(o); if (o.kind === 'home') m = m.replace('<meta name="twitter:card"', '<meta property="og:video" content="https://qbattersby.com/video/share-2026-12.mp4"><meta property="og:video:secure_url" content="https://qbattersby.com/video/share-2026-12.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1200"><meta property="og:video:height" content="630">\n<meta name="twitter:site" content="@qbattersby">\n<meta name="twitter:card"'); return `<!doctype html>
+const head = o => { let m = o.noindex ? `<title>${esc(o.title)}</title>\n<meta name="robots" content="noindex,follow">\n<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">` : SEO.metaTags(o); if (o.kind === 'home') m = m.replace('<meta name="twitter:card"', '<meta property="og:video" content="https://qbattersby.com/video/share-2026-12-26.mp4"><meta property="og:video:secure_url" content="https://qbattersby.com/video/share-2026-12-26.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1200"><meta property="og:video:height" content="630">\n<meta name="twitter:site" content="@qbattersby">\n<meta name="twitter:card"'); return `<!doctype html>
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">

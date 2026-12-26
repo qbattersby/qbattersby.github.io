@@ -1,5 +1,5 @@
 // Moves between pages without starting over. The next page is fetched and laid over the lake while the sound,
-// the water and the lighthouse carry on. Anything unusual falls back to an ordinary page load.
+// the water carries on. Anything unusual falls back to an ordinary page load.
 (() => {
   if (!window.fetch || !window.DOMParser || !Element.prototype.animate) return;
   const root = document.documentElement, reduce = matchMedia('(prefers-reduced-motion: reduce)'), pages = new Map(), spots = new Map();
