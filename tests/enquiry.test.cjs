@@ -5,16 +5,21 @@ const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../js/enquiry.js'), 'utf8');
 const endpoint = 'https://tools.battersby.ca/api/enquiry';
+const siteKey = '6LfAmlIuAAAAAEMYBxW-iPk4FldTRtpbYnEw0UWK';
+const settle = () => new Promise(setImmediate);
 
-function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, valid = true, fetchResponse, referrer = '', formContext, storage = new Map() } = {}) {
+function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, valid = true, fetchResponse, referrer = '', formContext, storage = new Map(), load, execute } = {}) {
   const listeners = {};
   const documentListeners = {};
   const requests = [];
+  const scripts = [];
+  const executions = [];
   const navigations = [];
   const timers = new Map();
   let nextTimer = 1;
   const status = {
     textContent: '', dataset: {},
+    focus() { this.focused = true; },
     append(link, suffix) { this.link = link; this.textContent += link.textContent + suffix; }
   };
   const button = { textContent: 'Send message', disabled: false };
@@ -30,6 +35,7 @@ function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, 
   const botcheck = { checked: false };
   const parts = { '[name="botcheck"]': botcheck, '[type="submit"]': button, '[data-enquiry-status]': status, '[name="project_type"]': select, '[data-price-note]': priceNote };
   const form = {
+    isConnected: true, hidden: true,
     dataset: formContext ? { context: formContext } : {},
     reportValidity: () => valid,
     querySelector: (selector) => parts[selector] || null,
@@ -52,13 +58,30 @@ function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, 
   };
   const document = {
     referrer,
-    createElement: (name) => ({ tagName: name }),
+    createElement: (name) => ({ tagName: name, remove() { this.removed = true; } }),
+    head: {
+      appendChild(node) {
+        scripts.push(node);
+        const ready = () => {
+          window.grecaptcha = {
+            ready: (callback) => callback(),
+            execute(key, options) {
+              executions.push([key, options.action]);
+              return execute ? execute(executions.length) : Promise.resolve('mock-token-' + executions.length);
+            }
+          };
+          node.onload();
+        };
+        if (load) load(node, ready, scripts.length);
+        else ready();
+      }
+    },
     querySelectorAll: () => [form],
     addEventListener: (name, handler) => { documentListeners[name] = handler; }
   };
   vm.runInNewContext(script, { window, document, URL });
   return {
-    window, requests, navigations, status, button, fields, attributes, select, priceNote, botcheck, storage,
+    window, requests, navigations, status, button, fields, attributes, select, priceNote, botcheck, storage, scripts, executions, form,
     choose: (value) => { select.value = value; selectListeners.change(); },
     type: () => listeners.input(),
     submit: () => listeners.submit({ preventDefault() {} }),
@@ -76,6 +99,7 @@ function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, 
 test('invalid input does not submit or create a lead', async () => {
   const h = harness({ valid: false });
   await h.submit();
+  assert.equal(h.scripts.length, 0);
   assert.equal(h.requests.length, 0);
   assert.equal(h.window.dataLayer.length, 0);
   assert.equal(h.button.disabled, false);
@@ -85,6 +109,7 @@ test('every non-production hostname blocks network submission and leads', async 
   for (const hostname of ['qbattersby.test', 'localhost', '127.0.0.1', 'preview.qbattersby.com', 'qbattersby.com.example.org']) {
     const h = harness({ hostname });
     await h.submit();
+    assert.equal(h.scripts.length, 0);
     assert.equal(h.requests.length, 0, hostname);
     assert.equal(h.window.dataLayer.length, 0, hostname);
     assert.match(h.status.textContent, /local preview.*not been sent/);
@@ -96,6 +121,7 @@ test('HTTP and non-standard preview ports cannot submit a real request', async (
   for (const origin of ['http://qbattersby.com', 'https://qbattersby.com:8443']) {
     const h = harness({ origin });
     await h.submit();
+    assert.equal(h.scripts.length, 0);
     assert.equal(h.requests.length, 0);
     assert.equal(h.window.dataLayer.length, 0);
   }
@@ -105,14 +131,123 @@ test('a checked honeypot never contacts the service', async () => {
   const h = harness();
   h.botcheck.checked = true;
   await h.submit();
+  assert.equal(h.scripts.length, 0);
   assert.equal(h.requests.length, 0);
   assert.equal(h.window.dataLayer.length, 0);
+});
+
+test('loading begins on valid submit only and a blocked script can be retried', async () => {
+  const h = harness({ load(script, ready, attempt) {
+    if (attempt === 1) script.onerror(new Error('Blocked'));
+    else ready();
+  } });
+  h.type();
+  h.context('generic');
+  assert.deepEqual(h.scripts, []);
+  const original = { ...h.fields };
+  await h.submit();
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.scripts[0].removed, true);
+  assert.equal(h.status.focused, true);
+  assert.match(h.status.textContent, /spam check.*try again.*email/);
+  assert.equal(h.status.link.href, 'mailto:quinn@battersby.ca');
+  assert.equal(h.button.disabled, false);
+  assert.deepEqual(h.fields, original);
+  assert.deepEqual(h.window.dataLayer.map(event => event.event), ['contact_intent']);
+  await h.submit();
+  assert.equal(h.scripts.length, 2);
+  assert.equal(h.executions.length, 1);
+  assert.equal(h.requests.length, 1);
+});
+
+test('a missing, blank, rejected or invalid token never submits or records a lead', async () => {
+  for (const result of [undefined, '   ', false, new Error('Unavailable')]) {
+    const h = harness({ execute: () => result instanceof Error ? Promise.reject(result) : Promise.resolve(result) });
+    await h.submit();
+    assert.equal(h.requests.length, 0);
+    assert.equal(h.window.dataLayer.length, 0);
+    assert.equal(h.status.dataset.state, 'error');
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.timerCount(10000), 0);
+  }
+});
+
+test('verification timeouts keep drafts and late script loads or tokens cannot submit', async () => {
+  for (const step of ['load', 'execute']) {
+    let release;
+    const h = harness({
+      load(script, ready, attempt) {
+        if (step === 'load' && attempt === 1) release = ready;
+        else ready();
+      },
+      execute(attempt) {
+        if (step === 'execute' && attempt === 1) return new Promise(resolve => { release = resolve; });
+        return Promise.resolve('fresh');
+      }
+    });
+    const first = h.submit();
+    await settle();
+    assert.equal(h.button.disabled, true);
+    h.runTimers(10000);
+    await first;
+    assert.equal(h.requests.length, 0);
+    assert.equal(h.button.disabled, false);
+    assert.equal(h.status.link.href, 'mailto:quinn@battersby.ca');
+    assert.equal(h.fields.message, 'Private project notes');
+    await h.submit();
+    release('stale');
+    await settle();
+    assert.equal(h.requests.length, 1);
+    assert.equal(h.requests[0][1].body.get('g-recaptcha-response'), 'fresh');
+    assert.equal(h.window.dataLayer.length, 1);
+  }
+});
+
+test('navigation away during verification discards the token', async () => {
+  let finish;
+  const h = harness({ execute: () => new Promise(resolve => { finish = resolve; }) });
+  const first = h.submit();
+  await settle();
+  h.form.isConnected = false;
+  finish('late');
+  await first;
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.window.dataLayer.length, 0);
+  assert.equal(h.navigations.length, 0);
+});
+
+test('verification refusals and outages show a direct email option and retry with a fresh token', async () => {
+  for (const [status, text] of [[403, /spam check/], [429, /wait 15 minutes/], [503, /temporarily unavailable/]]) {
+    let attempt = 0;
+    const h = harness({ fetchResponse: async () => ++attempt === 1
+      ? { ok: false, status }
+      : { ok: true, json: async () => ({ success: true }) } });
+    const original = { ...h.fields };
+    await h.submit();
+    assert.match(h.status.textContent, text);
+    assert.equal(h.status.link.href, 'mailto:quinn@battersby.ca');
+    assert.equal(h.status.focused, true);
+    assert.equal(h.button.disabled, false);
+    assert.deepEqual(h.fields, original);
+    assert.equal(h.window.dataLayer.length, 0);
+    await h.submit();
+    assert.deepEqual(h.requests.map(([, request]) => request.body.get('g-recaptcha-response')),
+      ['mock-token-1', 'mock-token-2']);
+    assert.equal(h.window.dataLayer.length, 1);
+    assert.equal(h.scripts.length, 1);
+  }
 });
 
 test('the browser posts URL-encoded form data and sends only safe analytics fields', async () => {
   const h = harness({ hostname: 'www.qbattersby.com' });
   h.context('business-website');
+  assert.equal(h.form.hidden, false);
+  assert.equal(h.scripts.length, 0);
   await h.submit();
+  assert.equal(h.scripts.length, 1);
+  assert.equal(h.scripts[0].src, 'https://www.google.com/recaptcha/api.js?render=' + siteKey);
+  assert.equal(h.scripts[0].referrerPolicy, 'strict-origin');
+  assert.deepEqual(h.executions, [[siteKey, 'portfolio_enquiry']]);
   assert.equal(h.requests.length, 1);
   assert.equal(h.requests[0][0], endpoint);
   const request = h.requests[0][1];
@@ -124,9 +259,10 @@ test('the browser posts URL-encoded form data and sends only safe analytics fiel
   assert.equal(request.referrerPolicy, 'strict-origin');
   assert.equal(request.redirect, 'error');
   const payload = Object.fromEntries(request.body);
-  assert.deepEqual(payload, { ...h.fields, enquiry_context: 'business-website' });
+  assert.deepEqual(payload, { ...h.fields, enquiry_context: 'business-website', 'g-recaptcha-response': 'mock-token-1' });
   assert.equal(h.attributes['aria-busy'], 'false');
   assert.equal(h.window.dataLayer.length, 1);
+  assert.doesNotMatch(JSON.stringify(h.window.dataLayer), /mock-token|Private project notes|person@example/);
   const lead = h.window.dataLayer[0];
   assert.equal(lead.event, 'generate_lead');
   assert.equal(lead.contact_method, 'form');
@@ -171,6 +307,8 @@ test('pending requests disable submission and prevent duplicate requests', async
   assert.equal(h.button.disabled, true);
   assert.equal(h.attributes['aria-busy'], 'true');
   await h.submit();
+  await settle();
+  assert.equal(h.executions.length, 1);
   assert.equal(h.requests.length, 1);
   release({ ok: true, json: async () => ({ success: true }) });
   await first;
@@ -200,6 +338,8 @@ test('HTTP errors, unsuccessful results, malformed JSON and network errors prese
     assert.equal(h.navigations.length, 0);
     await h.submit();
     assert.equal(h.requests.length, 2);
+    assert.equal(h.scripts.length, 1);
+    assert.equal(h.requests[1][1].body.get('g-recaptcha-response'), 'mock-token-2');
     assert.equal(h.window.dataLayer.length, 1);
   }
 });
@@ -222,6 +362,7 @@ test('a 15-second timeout aborts a stalled request and permits a fresh retry', a
   } });
   const original = { ...h.fields };
   const submission = h.submit();
+  await settle();
   assert.equal(h.timerCount(15000), 1);
   assert.equal(h.button.disabled, true);
   h.runTimers(15000);
@@ -249,6 +390,7 @@ test('a response arriving after timeout cannot record a lead or interrupt a retr
     else releaseRetry = resolve;
   }) });
   const first = h.submit();
+  await settle();
   h.runTimers(15000);
   await first;
   const retry = h.submit();
@@ -286,6 +428,7 @@ test('timeout recovery still works when AbortController is unavailable', async (
   const h = harness({ fetchResponse: () => new Promise(() => {}) });
   h.window.AbortController = undefined;
   const submission = h.submit();
+  await settle();
   h.runTimers(15000);
   await submission;
   assert.equal(h.button.disabled, false);
@@ -388,7 +531,7 @@ test('form values survive URL encoding without leaking legacy provider fields', 
   }
 });
 
-test('every published contact form works as a native POST with its canonical source and context', async () => {
+test('every published form has an email fallback, spam disclosure and canonical source and context', async () => {
   const { routes, O } = await import('../tools/seo.mjs');
   const pages = routes.filter(route => route !== '/privacy/');
   assert.equal(pages.length, 21);
@@ -398,6 +541,12 @@ test('every published contact form works as a native POST with its canonical sou
     assert.equal(forms?.length, 1, route);
     const form = forms[0];
     assert.ok(form.includes('action="' + endpoint + '" method="POST"'), route);
+    assert.match(form, /^<form[^>]* hidden>/, route);
+    assert.match(html, /<noscript>[^]*?href="mailto:quinn@battersby.ca"[^]*?<\/noscript>/, route);
+    assert.match(form, /This site is protected by reCAPTCHA\./, route);
+    assert.ok(form.includes('href="https://policies.google.com/privacy"'), route);
+    assert.ok(form.includes('href="https://policies.google.com/terms"'), route);
+    assert.doesNotMatch(html, /recaptcha\/api\.js/, route);
     assert.ok(form.includes('name="enquiry_page" value="' + O + route + '"'), route);
     const context = form.match(/data-context="([^"]+)"/)[1];
     assert.ok(form.includes('name="enquiry_context" value="' + context + '"'), route);

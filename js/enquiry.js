@@ -2,6 +2,8 @@
   'use strict';
 
   var isProduction = ['https://qbattersby.com', 'https://www.qbattersby.com'].indexOf(window.location.origin) !== -1;
+  var siteKey = '6LfAmlIuAAAAAEMYBxW-iPk4FldTRtpbYnEw0UWK';
+  var captchaReady;
   var allowedContexts = [
     'generic',
     'business-website',
@@ -76,6 +78,41 @@
     }
   }
 
+  // Share the loader across page swaps, never the single-use verification token.
+  async function verifyEnquiry() {
+    var timer;
+    var deadline = new Promise(function (resolve, reject) {
+      timer = window.setTimeout(function () { reject(new Error('Verification timed out')); }, 10000);
+    });
+    try {
+      if (!captchaReady) {
+        var script = document.createElement('script');
+        script.async = true;
+        script.referrerPolicy = 'strict-origin';
+        script.src = 'https://www.google.com/recaptcha/api.js?render=' + siteKey;
+        captchaReady = new Promise(function (resolve, reject) {
+          script.onerror = reject;
+          script.onload = function () {
+            try {
+              window.grecaptcha.ready(function () { resolve(window.grecaptcha); });
+            } catch (error) { reject(error); }
+          };
+          document.head.appendChild(script);
+        });
+      }
+      var api = await Promise.race([captchaReady, deadline]);
+      var token = await Promise.race([api.execute(siteKey, { action: 'portfolio_enquiry' }), deadline]);
+      if (typeof token !== 'string' || !token.trim()) throw new Error('Verification unavailable');
+      return token;
+    } finally {
+      window.clearTimeout(timer);
+      if (script && !api) {
+        script.remove();
+        captchaReady = null;
+      }
+    }
+  }
+
   async function sendEnquiry(payload) {
     var controller = window.AbortController ? new window.AbortController() : null;
     var timeout;
@@ -86,7 +123,6 @@
           if (controller) controller.abort();
         }, 15000);
       });
-      // URLSearchParams uses the same encoding as the native form.
       var request = window.fetch('https://tools.battersby.ca/api/enquiry', {
         method: 'POST',
         headers: { Accept: 'application/json' },
@@ -96,8 +132,9 @@
         redirect: 'error',
         signal: controller ? controller.signal : undefined
       }).then(async function (response) {
+        if (!response.ok) throw response;
         var result = await response.json();
-        if (!response.ok || result.success !== true) throw new Error('Submission not confirmed');
+        if (result.success !== true) throw new Error('Submission not confirmed');
       });
       // Bound both the request and response body; a late result cannot confirm a lead.
       await Promise.race([request, deadline]);
@@ -113,8 +150,8 @@
 
   function bindForm(form) {
     if (form.dataset.enquiryBound) return;
-    // Older production browsers retain the regular HTML submission as a fallback.
-    if (isProduction && (!window.fetch || !window.FormData || !window.URLSearchParams)) return;
+    // The direct email link remains available when the form cannot verify a submission.
+    if (!window.fetch || !window.FormData || !window.URLSearchParams) return;
     form.dataset.enquiryBound = 'true';
 
     var status = form.querySelector('[data-enquiry-status]');
@@ -190,6 +227,7 @@
       setPending(true);
       showStatus('Sending your message…', 'pending');
       var submittedContext = enquiryContext;
+      var verified = false;
 
       try {
         var fields = new window.FormData(form);
@@ -210,15 +248,26 @@
             });
           }
         } catch (error) { /* Submit without visit history. */ }
+        payload.set('g-recaptcha-response', await verifyEnquiry());
+        if (!form.isConnected) return;
+        verified = true;
         await sendEnquiry(payload);
         confirmed = true;
       } catch (error) {
-        showStatus('I couldn’t confirm delivery. Your message is still here. Please try again or email ', 'error');
+        var message = 'I couldn’t confirm delivery.';
+        if (!verified || (error && error.status === 403)) message = 'The spam check didn’t go through.';
+        else if (error && error.status === 503) message = 'The contact form is temporarily unavailable.';
+        if (error && error.status === 429) {
+          showStatus('Too many requests. Your message is still here. Please wait 15 minutes and try again or email ', 'error');
+        } else {
+          showStatus(message + ' Your message is still here. Please try again or email ', 'error');
+        }
         if (status) {
           var email = document.createElement('a');
           email.href = 'mailto:quinn@battersby.ca';
           email.textContent = 'quinn@battersby.ca';
           status.append(email, '.');
+          status.focus();
         }
       } finally {
         if (!confirmed) {
@@ -235,9 +284,10 @@
         try {
           if (window.QBVisitor) window.QBVisitor.sent();
         } catch (error) { /* Still show the receipt. */ }
-        confirmLead(submittedContext);
+        if (form.isConnected) confirmLead(submittedContext);
       }
     });
+    form.hidden = false;
   }
 
   bindForms();

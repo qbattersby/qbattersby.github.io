@@ -42,7 +42,8 @@ const menu = `<button class="burger" type="button" aria-expanded="false" aria-co
 <div class="menu" id="menu" hidden><a class="logo logo--white" href="/">${logo}</a>
 <nav aria-label="Menu"><ul>${C.nav.map(([t, u], i) => `<li style="--i:${i}"><a href="${u}" data-link><span>${esc(t)}</span></a></li>`).join('')}</ul></nav>
 <div class="menu__end"><a class="btn btn--sun" href="#contact" data-link data-enquiry-context="generic">${esc(C.site.cta)}</a><p><a href="tel:${C.site.tel}">${C.site.phone}</a><br><a href="mailto:${C.site.email}">${C.site.email}</a></p>${social(['linkedin', 'x', 'strava', 'github'])}</div></div>`;
-const form = (ctx, page) => `<form id="contact-form" class="form" data-enquiry-form data-context="${ctx}" action="https://tools.battersby.ca/api/enquiry" method="POST">
+const form = (ctx, page) => `<noscript><p class="note">The contact form needs JavaScript for spam protection. <a href="mailto:${C.site.email}">Email Quinn directly</a>.</p></noscript>
+<form id="contact-form" class="form" data-enquiry-form data-context="${ctx}" action="https://tools.battersby.ca/api/enquiry" method="POST" hidden>
 <input type="hidden" name="enquiry_page" value="${SEO.O}${esc(page)}"><input type="hidden" name="enquiry_context" value="${esc(ctx)}">
 <div class="hp" aria-hidden="true"><label for="c-bot">Leave this unchecked</label><input id="c-bot" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></div>
 <div class="f"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" maxlength="160" required></div>
@@ -54,6 +55,7 @@ const form = (ctx, page) => `<form id="contact-form" class="form" data-enquiry-f
 <p class="note full" data-price-note hidden>${esc(C.form.priceNote)}</p>
 <p class="status full" data-enquiry-status role="status" aria-live="polite" tabindex="-1"></p>
 <div class="full send"><button class="btn" type="submit">Send message</button><p class="note">${esc(C.form.after)} <a href="/privacy/">Privacy</a></p></div>
+<p class="full note verification">This site is protected by reCAPTCHA. Google’s ${a(['Privacy Policy', 'https://policies.google.com/privacy'], '')} and ${a(['Terms of Service', 'https://policies.google.com/terms'], '')} apply.</p>
 </form>`;
 const contact = (h, p, ctx, page) => `<section class="contact" id="contact" aria-labelledby="contact-h"><div class="contact__say"><h2 id="contact-h">${esc(h)}</h2><p class="lead">${esc(p)}</p><p class="contact__direct"><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p></div>${form(ctx, page)}</section>`;
 const footer = `<footer class="foot"><div class="foot__in">

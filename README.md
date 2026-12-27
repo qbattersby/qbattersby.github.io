@@ -24,7 +24,7 @@ The still pictures in `img/art/` stand in for the graphics before they load, wit
 ## How it behaves
 
 - `tools/build.mjs` and `js/enquiry.js` send enquiries to `https://tools.battersby.ca/api/enquiry`. The service saves each message before confirming receipt, then sends it through Nightmail. It retains undelivered enquiries for recovery and keeps delivered server copies for 30 days.
-- With JavaScript, only the two public HTTPS origins submit. The browser requests JSON and records a lead only after confirmed acceptance. Without JavaScript the native form posts the same fields and the service redirects to the thank-you page. Test local builds with `node --test tests/enquiry.test.cjs`, which uses no network.
+- Only the two public HTTPS origins submit. On a valid submit the browser loads Google reCAPTCHA v3 and requests a fresh `portfolio_enquiry` token. The service verifies it before accepting a message. Only confirmed acceptance records a lead. Without JavaScript, visitors can email Quinn directly. Test local builds with `node --test tests/enquiry.test.cjs`, which mocks Google and the enquiry endpoint.
 - `js/portrait.js` swaps the two portraits in About. Both are cut to the same canvas with the eyes in the same place, so a new photo needs lining up too.
 - `js/visitor.js` keeps a visitor's own page history in their browser. It is sent only with an enquiry. Google Analytics gets the reference code that is in the email, never a name.
 - `js/analytics.js` loads Tag Manager only on the live domain.
