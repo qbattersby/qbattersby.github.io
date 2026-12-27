@@ -42,20 +42,20 @@ const menu = `<button class="burger" type="button" aria-expanded="false" aria-co
 <div class="menu" id="menu" hidden><a class="logo logo--white" href="/">${logo}</a>
 <nav aria-label="Menu"><ul>${C.nav.map(([t, u], i) => `<li style="--i:${i}"><a href="${u}" data-link><span>${esc(t)}</span></a></li>`).join('')}</ul></nav>
 <div class="menu__end"><a class="btn btn--sun" href="#contact" data-link data-enquiry-context="generic">${esc(C.site.cta)}</a><p><a href="tel:${C.site.tel}">${C.site.phone}</a><br><a href="mailto:${C.site.email}">${C.site.email}</a></p>${social(['linkedin', 'x', 'strava', 'github'])}</div></div>`;
-const form = ctx => `<form id="contact-form" class="form" data-enquiry-form data-context="${ctx}" action="https://api.web3forms.com/submit" method="POST">
-<input type="hidden" name="access_key" value="f55bed95-b2eb-4a11-b53b-a4e159281050"><input type="hidden" name="subject" value="New project enquiry from qbattersby.com"><input type="hidden" name="from_name" value="Quinn Battersby website"><input type="hidden" name="redirect" value="https://qbattersby.com/thank-you.html">
+const form = (ctx, page) => `<form id="contact-form" class="form" data-enquiry-form data-context="${ctx}" action="https://tools.battersby.ca/api/enquiry" method="POST">
+<input type="hidden" name="enquiry_page" value="${SEO.O}${esc(page)}"><input type="hidden" name="enquiry_context" value="${esc(ctx)}">
 <div class="hp" aria-hidden="true"><label for="c-bot">Leave this unchecked</label><input id="c-bot" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></div>
-<div class="f"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" required></div>
-<div class="f"><label for="c-email">Email address</label><input id="c-email" name="email" type="email" autocomplete="email" required></div>
+<div class="f"><label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" maxlength="160" required></div>
+<div class="f"><label for="c-email">Email address</label><input id="c-email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
 <div class="f"><label for="c-type">I’m looking for <span>(optional)</span></label><select id="c-type" name="project_type"><option value="">Choose if you know</option>${C.form.services.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
 <div class="f"><label for="c-budget">Budget <span>(optional)</span></label><select id="c-budget" name="budget_range"><option value="">Not sure yet</option>${C.form.budgets.map(s => `<option>${esc(s)}</option>`).join('')}</select></div>
-<div class="f full"><label for="c-site">Current website <span>(optional)</span></label><input id="c-site" name="current_website" inputmode="url" autocomplete="url"></div>
-<div class="f full"><label for="c-msg">What do you need?</label><textarea id="c-msg" name="message" rows="5" placeholder="${esc(C.form.placeholder)}" required></textarea></div>
+<div class="f full"><label for="c-site">Current website <span>(optional)</span></label><input id="c-site" name="current_website" maxlength="1000" inputmode="url" autocomplete="url"></div>
+<div class="f full"><label for="c-msg">What do you need?</label><textarea id="c-msg" name="message" maxlength="10000" rows="5" placeholder="${esc(C.form.placeholder)}" required></textarea></div>
 <p class="note full" data-price-note hidden>${esc(C.form.priceNote)}</p>
 <p class="status full" data-enquiry-status role="status" aria-live="polite" tabindex="-1"></p>
 <div class="full send"><button class="btn" type="submit">Send message</button><p class="note">${esc(C.form.after)} <a href="/privacy/">Privacy</a></p></div>
 </form>`;
-const contact = (h, p, ctx) => `<section class="contact" id="contact" aria-labelledby="contact-h"><div class="contact__say"><h2 id="contact-h">${esc(h)}</h2><p class="lead">${esc(p)}</p><p class="contact__direct"><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p></div>${form(ctx)}</section>`;
+const contact = (h, p, ctx, page) => `<section class="contact" id="contact" aria-labelledby="contact-h"><div class="contact__say"><h2 id="contact-h">${esc(h)}</h2><p class="lead">${esc(p)}</p><p class="contact__direct"><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p></div>${form(ctx, page)}</section>`;
 const footer = `<footer class="foot"><div class="foot__in">
 <div class="foot__who"><a class="logo logo--white" href="/" aria-label="Battersby Web Development, home">${logo.replace(' role="img" aria-label="Battersby Web Development"', ' aria-hidden="true"')}</a><p>Websites and custom software.<br>Delhi, Ontario.</p><p><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p>${social(['linkedin', 'x', 'strava', 'github'])}</div>
 ${[['Services', C.pages.slice(0, 4).map(p => [p.context === 'agency-development' ? 'WordPress for agencies' : p.context === 'business-website' ? 'Custom WordPress websites' : p.nav, `/${p.slug}/`])], ['Case studies', [...C.cases.filter(c => !c.app).map(c => [c.name, `/work/${c.slug}/`]), ['All of my work', '/work/']]], ['Where I work', C.pages.slice(4).map(p => [p.slug.startsWith('k') ? 'Kitchener–Waterloo & Cambridge' : 'Norfolk County & Tillsonburg', `/${p.slug}/`])]].map(([h, l]) => `<nav aria-label="${h}"><p class="foot__h">${h}</p><ul>${l.map(x => `<li>${a(x, '')}</li>`).join('')}</ul></nav>`).join('\n')}
@@ -116,7 +116,7 @@ ${art('whirl', 'Swatches, typefaces, data, code, comments and people spin in a w
 <section class="me" id="about" aria-labelledby="me-h"><div class="me__in"><div class="me__pic" data-portrait>${['quinn', 'quinn-hoodie'].map((n, i) => `<img src="${v(`img/${n}-1000.webp`)}" srcset="${[640, 1000, 1600].map(w => `${v(`img/${n}-${w}.webp`)} ${w}w`).join(', ')}" sizes="(max-width: 1000px) min(100vw, 560px), 720px" width="1000" height="${dims(`img/${n}-1000.webp`)[1]}" alt="${i ? '' : esc(C.about.photoAlt)}" loading="lazy" decoding="async">`).join('')}<button type="button" hidden></button></div>
 <div class="me__txt"><h2 id="me-h">${esc(C.about.h)}</h2><p class="lead">${esc(C.about.lead)}</p>${ps(C.about.p)}${social(C.about.links.map(l => l[2]))}</div></div></section>
 <div class="sheet sheet--last">
-${contact(H.contact.h, H.contact.p, 'generic')}
+${contact(H.contact.h, H.contact.p, 'generic', '/')}
 <section class="ask" aria-labelledby="ask-h"><h2 id="ask-h">Questions people ask</h2>${faq(C.homeFaq)}</section>
 </main></div>`.replace('</main></div>', '</div>');
 write('/', doc({ path: '/', kind: 'home', title: C.site.title, description: C.site.description, cls: 'home' }, home.replace('<main id="main">', '').replace('<div class="sheet sheet--first">', '<main id="main"><div class="sheet sheet--first">') + '\n</main>'));
@@ -140,7 +140,7 @@ for (const p of C.pages) {
   write(`/${p.slug}/`, doc({ path: `/${p.slug}/`, kind: 'page', page: p, title: p.title, description: p.description, cls: 'page' }, `${at}
 ${pictured}${secs.join('\n')}
 <section class="ask" aria-labelledby="ask-h"><h2 id="ask-h">Questions people ask</h2>${faq(p.faq)}</section>
-${contact(p.close[0], p.close[1], p.context)}
+${contact(p.close[0], p.close[1], p.context, `/${p.slug}/`)}
 </div></main>`));
   if (p.was) write(`/${p.was}/`, SEO.moved(`/${p.slug}/`, 'WordPress development for agencies'));
 }
@@ -177,7 +177,7 @@ for (const c of C.cases) {
 <section class="cover"><div class="cover__say"><p class="hello">${esc(c.name)}</p><h1>${esc(c.h1)}</h1><p class="lead">${esc(c.lead)}</p></div>${c.group === 'system' ? art('whirl', 'Swatches, typefaces, data, code, comments and people spin in a whirlwind, then settle into one finished website on three screens') : `<figure class="cover__pic">${C.films[c.ids[0]] ? film(C.films[c.ids[0]], c.hero[1], true) : im(c.hero[0], c.hero[1], true)}</figure>`}</section>
 <dl class="facts">${c.facts.map(([k, t, u]) => `<div><dt>${esc(k)}</dt><dd>${u ? `<a href="${u}"${ext(u)}>${esc(t)}</a>` : esc(t)}</dd></div>`).join('')}</dl>
 ${body}
-${contact(close[0], close[1], ctx)}
+${contact(close[0], close[1], ctx, `/work/${c.slug}/`)}
 <nav class="next" aria-label="Next case study"><a href="/work/${nx.slug}/"><span>Next</span><strong>${esc(nx.name)}</strong></a></nav>
 </div></main>`));
 }
@@ -186,7 +186,7 @@ ${contact(close[0], close[1], ctx)}
 write('/work/', doc({ path: '/work/', kind: 'work', title: 'Websites and Case Studies | Quinn Battersby', description: 'Case studies and websites by Quinn Battersby: RWDI, DESCH, Waterloo Public Library, Amplify Care, Denaeyer Mechanical, Delhi Minor Baseball and many more.', cls: 'page' }, `<main id="main"><div class="sheet sheet--first">${header('/#work', 'generic')}
 <section class="hero hero--page"><div class="hero__say"><h1>${esc(H.work.h)}</h1><p class="lead">${esc(H.work.p)}</p></div></section><h2 class="sr">Case studies</h2>${cards(C.featured)}
 <section class="more" id="more-work" aria-labelledby="more-h"><div class="intro"><h2 id="more-h">${esc(H.more.h)}</h2><p class="lead">${esc(H.more.p)}</p></div><ul class="tiles">${rest.map(tile).join('\n')}</ul></section>
-${contact(H.contact.h, H.contact.p, 'generic')}</div></main>`));
+${contact(H.contact.h, H.contact.p, 'generic', '/work/')}</div></main>`));
 const plain = (o, h, inner) => doc(o, `<main id="main"><div class="sheet sheet--first">${header('', 'generic')}<section class="hero hero--page"><div class="hero__say"><h1>${esc(h)}</h1>${inner}</div></section></div></main>`);
 write('/privacy/', plain({ path: '/privacy/', kind: 'plain', title: C.privacy.title, description: C.privacy.description, cls: 'page' }, C.privacy.h1, ps(C.privacy.p)).replaceAll('href="#contact"', 'href="/#contact"'));
 write('/thank-you.html', plain({ noindex: 1, title: 'Thank you | Quinn Battersby', cls: 'page' }, C.thanks.h1, `<p class="lead">${esc(C.thanks.p)}</p><p class="acts"><a class="btn btn--line" href="/#work">See my work</a></p>`).replaceAll('href="#contact"', 'href="/#contact"'));

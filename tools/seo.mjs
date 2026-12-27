@@ -3,6 +3,7 @@
 // AI assistants: open robots rules for their search crawlers, plain HTML content, and llms.txt as a courtesy summary.
 import * as C from './content.mjs';
 export const O = 'https://qbattersby.com', DATE = '2026-12-24';
+const modified = path => path === '/privacy/' ? '2026-12-27' : DATE;
 const P = O + '/#quinn', B = O + '/#business', W = O + '/#website';
 const places = [['City', 'Kitchener'], ['City', 'Waterloo'], ['City', 'Cambridge'], ['AdministrativeArea', 'Norfolk County'], ['Place', 'Delhi'], ['Place', 'Simcoe'], ['City', 'Tillsonburg']].map(([t, n]) => ({ '@type': t, name: n + ', Ontario' }));
 const areas = [...places, { '@type': 'Country', name: 'Canada' }];
@@ -17,7 +18,7 @@ export const shareOf = o => `/img/share/${o.case ? o.case.slug : 'home-2026-12-2
 /** o: { path, title, description, kind: 'home' | 'page' | 'case' | 'work' | 'plain', page, case } */
 export const graph = o => {
   const url = O + o.path, g = [], add = (...x) => g.push(...x), img = O + shareOf(o);
-  const web = { '@type': 'WebPage', '@id': url + '#webpage', url, name: o.title, description: o.description, inLanguage: 'en-CA', isPartOf: { '@id': W }, about: { '@id': B }, primaryImageOfPage: { '@type': 'ImageObject', url: img, width: 1200, height: 630 }, dateModified: DATE };
+  const web = { '@type': 'WebPage', '@id': url + '#webpage', url, name: o.title, description: o.description, inLanguage: 'en-CA', isPartOf: { '@id': W }, about: { '@id': B }, primaryImageOfPage: { '@type': 'ImageObject', url: img, width: 1200, height: 630 }, dateModified: modified(o.path) };
   add(website, business, person, web);
   if (o.kind === 'home') { web.mainEntity = { '@id': P }; add({ '@type': 'FAQPage', '@id': url + '#faq', isPartOf: { '@id': url + '#webpage' }, mainEntity: qa(C.homeFaq) }); }
   else web.breadcrumb = { '@id': url + '#breadcrumb' };
@@ -48,7 +49,7 @@ export const metaTags = o => { const u = O + o.path, i = O + shareOf(o), alt = o
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml"><link rel="icon" href="/img/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="alternate" type="text/markdown" href="/llms.txt" title="Summary for AI assistants">`; };
 export const routes = ['/', '/work/', ...C.cases.map(c => `/work/${c.slug}/`), ...C.pages.map(p => `/${p.slug}/`), '/privacy/'];
-export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${O}${r}</loc><lastmod>${DATE}</lastmod></url>`).join('\n')}\n</urlset>\n`;
+export const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${O}${r}</loc><lastmod>${modified(r)}</lastmod></url>`).join('\n')}\n</urlset>\n`;
 export const robots = () => `# Everyone is welcome, including AI search and assistants.
 User-agent: *
 Allow: /

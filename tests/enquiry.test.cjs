@@ -4,26 +4,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const script = fs.readFileSync(path.join(__dirname, '../js/enquiry.js'), 'utf8');
+const endpoint = 'https://tools.battersby.ca/api/enquiry';
 
-function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse, referrer = '', formContext, storage = new Map() } = {}) {
+function harness({ hostname = 'qbattersby.com', origin = 'https://' + hostname, valid = true, fetchResponse, referrer = '', formContext, storage = new Map() } = {}) {
   const listeners = {};
   const documentListeners = {};
   const requests = [];
   const navigations = [];
   const timers = new Map();
   let nextTimer = 1;
-  const status = { textContent: '', dataset: {} };
+  const status = {
+    textContent: '', dataset: {},
+    append(link, suffix) { this.link = link; this.textContent += link.textContent + suffix; }
+  };
   const button = { textContent: 'Send message', disabled: false };
   const fields = {
     name: 'Test person', email: 'person@example.com', message: 'Private project notes',
-    access_key: 'test-key', redirect: 'https://qbattersby.com/thank-you.html',
-    project_type: 'A website', budget_range: '', ideal_timeline: ''
+    enquiry_page: 'https://qbattersby.com/agency-wordpress-development/', enquiry_context: 'generic',
+    project_type: 'A website', budget_range: '', current_website: ''
   };
   const attributes = {};
   const selectListeners = {};
   const select = { value: '', dataset: {}, addEventListener: (name, handler) => { selectListeners[name] = handler; } };
   const priceNote = { hidden: true };
-  const parts = { '[type="submit"]': button, '[data-enquiry-status]': status, '[name="project_type"]': select, '[data-price-note]': priceNote };
+  const botcheck = { checked: false };
+  const parts = { '[name="botcheck"]': botcheck, '[type="submit"]': button, '[data-enquiry-status]': status, '[name="project_type"]': select, '[data-price-note]': priceNote };
   const form = {
     dataset: formContext ? { context: formContext } : {},
     reportValidity: () => valid,
@@ -32,11 +37,12 @@ function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse, ref
     addEventListener: (name, handler) => { listeners[name] = handler; }
   };
   const window = {
-    location: { hostname, pathname: '/agency-wordpress-development/', assign: (url) => navigations.push(url) },
+    location: { origin, hostname, pathname: '/agency-wordpress-development/', assign: (url) => navigations.push(url) },
     sessionStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     dataLayer: [],
     AbortController,
-    FormData: class { constructor() { return Object.entries(fields); } },
+    URLSearchParams,
+    FormData: class { constructor() { return new Map(Object.entries(fields)); } },
     fetch: async (...args) => {
       requests.push(args);
       return fetchResponse ? fetchResponse(...args) : { ok: true, json: async () => ({ success: true }) };
@@ -46,12 +52,13 @@ function harness({ hostname = 'qbattersby.com', valid = true, fetchResponse, ref
   };
   const document = {
     referrer,
+    createElement: (name) => ({ tagName: name }),
     querySelectorAll: () => [form],
     addEventListener: (name, handler) => { documentListeners[name] = handler; }
   };
   vm.runInNewContext(script, { window, document, URL });
   return {
-    window, requests, navigations, status, button, fields, attributes, select, priceNote, storage,
+    window, requests, navigations, status, button, fields, attributes, select, priceNote, botcheck, storage,
     choose: (value) => { select.value = value; selectListeners.change(); },
     type: () => listeners.input(),
     submit: () => listeners.submit({ preventDefault() {} }),
@@ -85,18 +92,40 @@ test('every non-production hostname blocks network submission and leads', async 
   }
 });
 
-test('confirmed success posts JSON without redirect and sends only safe analytics fields', async () => {
+test('HTTP and non-standard preview ports cannot submit a real request', async () => {
+  for (const origin of ['http://qbattersby.com', 'https://qbattersby.com:8443']) {
+    const h = harness({ origin });
+    await h.submit();
+    assert.equal(h.requests.length, 0);
+    assert.equal(h.window.dataLayer.length, 0);
+  }
+});
+
+test('a checked honeypot never contacts the service', async () => {
+  const h = harness();
+  h.botcheck.checked = true;
+  await h.submit();
+  assert.equal(h.requests.length, 0);
+  assert.equal(h.window.dataLayer.length, 0);
+});
+
+test('the browser posts URL-encoded form data and sends only safe analytics fields', async () => {
   const h = harness({ hostname: 'www.qbattersby.com' });
   h.context('business-website');
   await h.submit();
   assert.equal(h.requests.length, 1);
-  assert.equal(h.requests[0][0], 'https://api.web3forms.com/submit');
+  assert.equal(h.requests[0][0], endpoint);
   const request = h.requests[0][1];
   assert.equal(request.method, 'POST');
-  assert.equal(request.headers['Content-Type'], 'application/json');
-  const payload = JSON.parse(request.body);
-  assert.equal(payload.email, h.fields.email);
-  assert.equal(payload.redirect, undefined);
+  assert.equal(request.headers.Accept, 'application/json');
+  assert.deepEqual(Object.keys(request.headers), ['Accept']);
+  assert(request.body instanceof URLSearchParams);
+  assert.equal(request.credentials, 'omit');
+  assert.equal(request.referrerPolicy, 'strict-origin');
+  assert.equal(request.redirect, 'error');
+  const payload = Object.fromEntries(request.body);
+  assert.deepEqual(payload, { ...h.fields, enquiry_context: 'business-website' });
+  assert.equal(h.attributes['aria-busy'], 'false');
   assert.equal(h.window.dataLayer.length, 1);
   const lead = h.window.dataLayer[0];
   assert.equal(lead.event, 'generate_lead');
@@ -162,6 +191,7 @@ test('HTTP errors, unsuccessful results, malformed JSON and network errors prese
     const original = { ...h.fields };
     await h.submit();
     assert.match(h.status.textContent, /couldn’t confirm/);
+    assert.equal(h.status.link.href, 'mailto:quinn@battersby.ca');
     assert.equal(h.button.disabled, false);
     assert.equal(h.button.textContent, 'Send message');
     assert.equal(h.attributes['aria-busy'], 'false');
@@ -269,12 +299,14 @@ test('the message says which page and context it came from, and carries the visi
   h.window.QBVisitor = { details: () => ({ reference: 'QB-TESTTEST', found_you_through: 'www.google.com', pages_viewed: 'Visit 1: / (12s)' }), sent: () => { sent += 1; } };
   h.context('figma-development');
   await h.submit();
-  const payload = JSON.parse(h.requests[0][1].body);
-  assert.equal(payload.enquiry_page, '/agency-wordpress-development/');
+  const payload = Object.fromEntries(h.requests[0][1].body);
+  assert.equal(payload.enquiry_page, 'https://qbattersby.com/agency-wordpress-development/');
   assert.equal(payload.enquiry_context, 'figma-development');
   assert.equal(payload.found_you_through, 'www.google.com');
   assert.equal(payload.reference, 'QB-TESTTEST');
-  assert.equal(payload.subject, 'New enquiry from Test person: A website');
+  assert.equal(payload.subject, undefined);
+  assert.equal(payload.from_name, undefined);
+  assert.equal(payload.project_type, 'A website');
   assert.equal(sent, 1);
 });
 
@@ -311,7 +343,67 @@ test('the service follows the button until the visitor picks one', () => {
 
 test('a form on the page uses its own context', async () => {
   const h = harness({ formContext: 'wordpress-support' });
+  h.context('generic');
   assert.equal(h.select.value, 'WordPress fixes or maintenance');
   await h.submit();
   assert.equal(h.window.dataLayer[0].enquiry_context, 'wordpress-support');
+});
+
+test('optional visitor tracking cannot block delivery or the receipt', async () => {
+  const h = harness();
+  function blocked() { throw new Error('Visitor storage unavailable'); }
+  h.window.QBVisitor = { details: blocked, sent: blocked };
+  h.window.dataLayer = { push: blocked };
+  h.type();
+  await h.submit();
+  assert.equal(h.requests.length, 1);
+  assert.equal(h.status.dataset.state, 'success');
+  assert.deepEqual(h.navigations, ['/thank-you.html']);
+});
+
+test('form values survive URL encoding without leaking legacy provider fields', async () => {
+  const h = harness();
+  Object.assign(h.fields, {
+    name: '  Bea D’Arcy  ', email: '  person+site@example.com ', message: '  A&B + 2% = café\nSecond line  ',
+    current_website: 'https://example.org/a?b=c&d=e', budget_range: '$5,000–$10,000',
+    access_key: 'obsolete', subject: 'obsolete', from_name: 'obsolete', redirect: 'https://example.org'
+  });
+  h.window.QBVisitor = {
+    details: () => ({ came_back_through: undefined, number_of_visits: 2, device: 'Phone' }),
+    sent() {}
+  };
+  await h.submit();
+  const request = new Request(endpoint, h.requests[0][1]);
+  assert.match(request.headers.get('Content-Type'), /^application\/x-www-form-urlencoded/i);
+  const data = Object.fromEntries(new URLSearchParams(await request.text()));
+  assert.equal(data.name, h.fields.name.trim());
+  assert.equal(data.message, h.fields.message.trim());
+  assert.equal(data.email, h.fields.email.trim());
+  assert.equal(data.current_website, h.fields.current_website);
+  assert.equal(data.budget_range, h.fields.budget_range);
+  assert.equal(data.number_of_visits, '2');
+  assert.equal(data.device, 'Phone');
+  for (const field of ['access_key', 'subject', 'from_name', 'redirect', 'came_back_through']) {
+    assert.equal(data[field], undefined, field);
+  }
+});
+
+test('every published contact form works as a native POST with its canonical source and context', async () => {
+  const { routes, O } = await import('../tools/seo.mjs');
+  const pages = routes.filter(route => route !== '/privacy/');
+  assert.equal(pages.length, 21);
+  for (const route of pages) {
+    const html = fs.readFileSync(path.join(__dirname, '..', route, 'index.html'), 'utf8');
+    const forms = html.match(/<form\b[^>]*data-enquiry-form[^>]*>[\s\S]*?<\/form>/g);
+    assert.equal(forms?.length, 1, route);
+    const form = forms[0];
+    assert.ok(form.includes('action="' + endpoint + '" method="POST"'), route);
+    assert.ok(form.includes('name="enquiry_page" value="' + O + route + '"'), route);
+    const context = form.match(/data-context="([^"]+)"/)[1];
+    assert.ok(form.includes('name="enquiry_context" value="' + context + '"'), route);
+    assert.doesNotMatch(form, /name="(?:access_key|subject|from_name|redirect)"/, route);
+    for (const field of ['name', 'email', 'message', 'project_type', 'budget_range', 'current_website', 'botcheck']) {
+      assert.ok(form.includes('name="' + field + '"'), route + ' ' + field);
+    }
+  }
 });

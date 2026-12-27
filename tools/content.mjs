@@ -575,7 +575,7 @@ export const homeFaq = [
 ];
 export const privacy = {
   slug: 'privacy', title: 'Privacy | Quinn Battersby', description: 'What happens to your information when you visit this site or contact Quinn Battersby through this website.', h1: 'Privacy',
-  p: ['When you contact me, I use your name, email address and message to reply about your project. The form is delivered by Web3Forms.',
+  p: ['I use the details you send through this site or Battersby Tools to reply to your enquiry. The Tools form asks only for your message and email address. My server saves your enquiry before Nightmail emails it to me, so I can recover it if delivery fails. The live server keeps a copy for 30 days after delivery. Older copies can remain in encrypted backups until they expire.',
     'This site keeps a short history in your browser: which pages you’ve opened here, for how long, and which site sent you. If you send me a message, that history comes with it, along with your type of device, your time zone and a reference code. It helps me understand what you need. If you don’t write to me, it stays in your browser. It starts over after 90 days away, and it isn’t kept at all if your browser asks sites not to track you.',
     'I use Google Analytics to understand how the site is used. If you send me a message, Analytics also receives your reference code, so I can match your visits to our conversation. I don’t send it your name or your message.',
     'To ask about your information or have it deleted, email quinn@battersby.ca.'],

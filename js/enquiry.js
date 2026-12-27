@@ -1,8 +1,7 @@
 (function () {
   'use strict';
 
-  var productionHosts = ['qbattersby.com', 'www.qbattersby.com'];
-  var isProduction = productionHosts.indexOf(window.location.hostname.toLowerCase()) !== -1;
+  var isProduction = ['https://qbattersby.com', 'https://www.qbattersby.com'].indexOf(window.location.origin) !== -1;
   var allowedContexts = [
     'generic',
     'business-website',
@@ -42,6 +41,10 @@
     var trigger = event.target.closest && event.target.closest('[data-open="contactForm"], [data-enquiry-context]');
     if (!trigger) return;
     var context = trigger.getAttribute('data-enquiry-context');
+    if (context === 'generic') {
+      var currentForm = document.querySelectorAll('[data-enquiry-form]')[0];
+      if (currentForm && currentForm.dataset.context) context = currentForm.dataset.context;
+    }
     enquiryContext = allowedContexts.indexOf(context) !== -1 ? context : 'generic';
     preselectService(enquiryContext);
   }, true);
@@ -83,10 +86,14 @@
           if (controller) controller.abort();
         }, 15000);
       });
-      var request = window.fetch('https://api.web3forms.com/submit', {
+      // URLSearchParams uses the same encoding as the native form.
+      var request = window.fetch('https://tools.battersby.ca/api/enquiry', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
+        headers: { Accept: 'application/json' },
+        body: payload,
+        credentials: 'omit',
+        referrerPolicy: 'strict-origin',
+        redirect: 'error',
         signal: controller ? controller.signal : undefined
       }).then(async function (response) {
         var result = await response.json();
@@ -107,7 +114,7 @@
   function bindForm(form) {
     if (form.dataset.enquiryBound) return;
     // Older production browsers retain the regular HTML submission as a fallback.
-    if (isProduction && (!window.fetch || !window.FormData)) return;
+    if (isProduction && (!window.fetch || !window.FormData || !window.URLSearchParams)) return;
     form.dataset.enquiryBound = 'true';
 
     var status = form.querySelector('[data-enquiry-status]');
@@ -143,18 +150,34 @@
       }
     }
 
+    // Required fields must contain more than spaces. Clear the message as
+    // soon as someone edits the field so the next attempt can go through.
+    function requireText(selector, message) {
+      var field = form.querySelector(selector);
+      if (!field) return;
+      field.addEventListener('input', function () {
+        field.setCustomValidity(field.value && !field.value.trim() ? message : '');
+      });
+    }
+    requireText('[name="name"]', 'Enter your name.');
+    requireText('[name="message"]', 'Tell me what you need.');
+
     // Counts people who start the form, so the ones who give up can be seen.
     var started = false;
     form.addEventListener('input', function () {
       if (started || !isProduction) return;
       started = true;
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event: 'contact_intent', contact_method: 'form_started', enquiry_context: enquiryContext });
+      try {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: 'contact_intent', contact_method: 'form_started', enquiry_context: enquiryContext });
+      } catch (error) { /* Tracking is optional. */ }
     });
 
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
       if (pending || confirmed) return;
+      var botcheck = form.querySelector('[name="botcheck"]');
+      if (botcheck && botcheck.checked) return;
       if (!form.reportValidity()) return;
 
       // Local previews must never send an email or record a lead.
@@ -169,18 +192,34 @@
       var submittedContext = enquiryContext;
 
       try {
-        var payload = Object.fromEntries(new window.FormData(form));
-        // Web3Forms redirects belong to the non-JavaScript fallback only.
-        delete payload.redirect;
-        payload.enquiry_page = window.location.pathname;
-        payload.enquiry_context = submittedContext;
-        // How this visitor found the site and what they looked at (js/visitor.js).
-        if (window.QBVisitor) Object.assign(payload, window.QBVisitor.details());
-        payload.subject = 'New enquiry from ' + payload.name + (payload.project_type ? ': ' + payload.project_type : '');
+        var fields = new window.FormData(form);
+        var payload = new window.URLSearchParams();
+        // Older cached markup may still include settings for the previous provider.
+        ['name', 'email', 'message', 'project_type', 'budget_range', 'current_website'].forEach(function (key) {
+          var value = fields.get(key);
+          if (typeof value === 'string') payload.set(key, value.trim());
+        });
+        payload.set('enquiry_page', fields.get('enquiry_page') || 'https://qbattersby.com' + window.location.pathname);
+        payload.set('enquiry_context', submittedContext);
+        // A storage or tracking failure must never stop a message.
+        try {
+          if (window.QBVisitor) {
+            var details = window.QBVisitor.details();
+            Object.keys(details).forEach(function (key) {
+              if (details[key] != null) payload.set(key, details[key]);
+            });
+          }
+        } catch (error) { /* Submit without visit history. */ }
         await sendEnquiry(payload);
         confirmed = true;
       } catch (error) {
-        showStatus('I couldn’t confirm that your message was sent. Your details are still here. Please try again, or email quinn@battersby.ca.', 'error');
+        showStatus('I couldn’t confirm delivery. Your message is still here. Please try again or email ', 'error');
+        if (status) {
+          var email = document.createElement('a');
+          email.href = 'mailto:quinn@battersby.ca';
+          email.textContent = 'quinn@battersby.ca';
+          status.append(email, '.');
+        }
       } finally {
         if (!confirmed) {
           pending = false;
@@ -189,10 +228,13 @@
       }
 
       if (confirmed) {
+        form.setAttribute('aria-busy', 'false');
         showStatus('Thanks. Your message has been sent.', 'success');
         if (submit) submit.textContent = 'Message sent';
         // No names, email addresses, notes or other form fields enter analytics, only a reference code.
-        if (window.QBVisitor) window.QBVisitor.sent();
+        try {
+          if (window.QBVisitor) window.QBVisitor.sent();
+        } catch (error) { /* Still show the receipt. */ }
         confirmLead(submittedContext);
       }
     });
