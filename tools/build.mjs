@@ -27,9 +27,9 @@ const head = o => { let m = o.noindex ? `<title>${esc(o.title)}</title>\n<meta n
 <html lang="en-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${m}
-<meta name="theme-color" content="#0b1f3f">
+<meta name="theme-color" media="(min-width: 1024px)" content="#0b1f3f">
 <link rel="preload" href="/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${v('css/style.css')}">
 <script>document.documentElement.className='js'</script>
@@ -55,13 +55,12 @@ const form = (ctx, page) => `<noscript><p class="note">The contact form needs Ja
 <p class="note full" data-price-note hidden>${esc(C.form.priceNote)}</p>
 <p class="status full" data-enquiry-status role="status" aria-live="polite" tabindex="-1"></p>
 <div class="full send"><button class="btn" type="submit">Send message</button><p class="note">${esc(C.form.after)} <a href="/privacy/">Privacy</a></p></div>
-<p class="full note verification">This site is protected by reCAPTCHA. Google’s ${a(['Privacy Policy', 'https://policies.google.com/privacy'], '')} and ${a(['Terms of Service', 'https://policies.google.com/terms'], '')} apply.</p>
 </form>`;
 const contact = (h, p, ctx, page) => `<section class="contact" id="contact" aria-labelledby="contact-h"><div class="contact__say"><h2 id="contact-h">${esc(h)}</h2><p class="lead">${esc(p)}</p><p class="contact__direct"><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p></div>${form(ctx, page)}</section>`;
 const footer = `<footer class="foot"><div class="foot__in">
 <div class="foot__who"><a class="logo logo--white" href="/" aria-label="Battersby Web Development, home">${logo.replace(' role="img" aria-label="Battersby Web Development"', ' aria-hidden="true"')}</a><p>Websites and custom software.<br>Delhi, Ontario.</p><p><a href="mailto:${C.site.email}">${C.site.email}</a><br><a href="tel:${C.site.tel}">${C.site.phone}</a></p>${social(['linkedin', 'x', 'strava', 'github'])}</div>
 ${[['Services', C.pages.slice(0, 4).map(p => [p.context === 'agency-development' ? 'WordPress for agencies' : p.context === 'business-website' ? 'Custom WordPress websites' : p.nav, `/${p.slug}/`])], ['Case studies', [...C.cases.filter(c => !c.app).map(c => [c.name, `/work/${c.slug}/`]), ['All of my work', '/work/']]], ['Where I work', C.pages.slice(4).map(p => [p.slug.startsWith('k') ? 'Kitchener–Waterloo & Cambridge' : 'Norfolk County & Tillsonburg', `/${p.slug}/`])]].map(([h, l]) => `<nav aria-label="${h}"><p class="foot__h">${h}</p><ul>${l.map(x => `<li>${a(x, '')}</li>`).join('')}</ul></nav>`).join('\n')}
-</div><div class="foot__end"><p>&copy; 2026 Battersby Web Development. <a href="/privacy/">Privacy</a></p>${pause}<a href="#top">Back to top</a></div></footer>`;
+</div><div class="foot__end"><p>&copy; <span data-year>${new Date().getFullYear()}</span> Battersby Web Development.</p><a href="/privacy/">Privacy</a>${pause}<a href="#top">Back to top</a></div></footer>`;
 const doc = (o, body) => `${head(o)}
 <body id="top"${o.cls ? ` class="${o.cls}"` : ''}${o.style ? ` style="${o.style}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>

@@ -531,10 +531,15 @@ test('form values survive URL encoding without leaking legacy provider fields', 
   }
 });
 
-test('every published form has an email fallback, spam disclosure and canonical source and context', async () => {
+test('every published form has an email fallback, privacy link and canonical source and context', async () => {
   const { routes, O } = await import('../tools/seo.mjs');
   const pages = routes.filter(route => route !== '/privacy/');
   assert.equal(pages.length, 21);
+  const privacy = fs.readFileSync(path.join(__dirname, '../privacy/index.html'), 'utf8');
+  assert.match(privacy, /Google reCAPTCHA/);
+  for (const policy of ['privacy', 'terms']) {
+    assert.ok(privacy.includes('href="https://policies.google.com/' + policy + '"'));
+  }
   for (const route of pages) {
     const html = fs.readFileSync(path.join(__dirname, '..', route, 'index.html'), 'utf8');
     const forms = html.match(/<form\b[^>]*data-enquiry-form[^>]*>[\s\S]*?<\/form>/g);
@@ -543,9 +548,8 @@ test('every published form has an email fallback, spam disclosure and canonical 
     assert.ok(form.includes('action="' + endpoint + '" method="POST"'), route);
     assert.match(form, /^<form[^>]* hidden>/, route);
     assert.match(html, /<noscript>[^]*?href="mailto:quinn@battersby.ca"[^]*?<\/noscript>/, route);
-    assert.match(form, /This site is protected by reCAPTCHA\./, route);
-    assert.ok(form.includes('href="https://policies.google.com/privacy"'), route);
-    assert.ok(form.includes('href="https://policies.google.com/terms"'), route);
+    assert.ok(form.includes('href="/privacy/"'), route);
+    assert.doesNotMatch(html, /protected by reCAPTCHA|policies\.google\.com/, route);
     assert.doesNotMatch(html, /recaptcha\/api\.js/, route);
     assert.ok(form.includes('name="enquiry_page" value="' + O + route + '"'), route);
     const context = form.match(/data-context="([^"]+)"/)[1];

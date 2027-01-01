@@ -1,4 +1,7 @@
 (() => {
+  const year = document.querySelector('[data-year]');
+  if (year) year.textContent = new Date().getFullYear();
+
   // Someone reached for a way to get in touch. Counted on the live site only. Only the page labels below
   // are ever recorded, never an address, a phone number or anything a visitor wrote.
   const live = ['qbattersby.com', 'www.qbattersby.com'].includes(window.location.hostname);

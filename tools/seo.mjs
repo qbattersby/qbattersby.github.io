@@ -2,7 +2,7 @@
 // Google: structured data that matches the visible page, one canonical address per page, a sitemap with real dates.
 // AI assistants: open robots rules for their search crawlers, plain HTML content, and llms.txt as a courtesy summary.
 import * as C from './content.mjs';
-export const O = 'https://qbattersby.com', DATE = '2026-12-24';
+export const O = 'https://qbattersby.com', DATE = '2027-01-01';
 const modified = path => path === '/privacy/' ? '2026-12-27' : DATE;
 const P = O + '/#quinn', B = O + '/#business', W = O + '/#website';
 const places = [['City', 'Kitchener'], ['City', 'Waterloo'], ['City', 'Cambridge'], ['AdministrativeArea', 'Norfolk County'], ['Place', 'Delhi'], ['Place', 'Simcoe'], ['City', 'Tillsonburg']].map(([t, n]) => ({ '@type': t, name: n + ', Ontario' }));

@@ -73,7 +73,7 @@ export const pages = [
     description: 'Senior WordPress developer for agencies in Kitchener–Waterloo and beyond. Figma designs built as fast, accessible, easy-to-edit WordPress sites.',
     eyebrow: 'For agencies, designers and in-house teams', h1: 'Custom WordPress development, from your designs.',
     intro: 'I’m Quinn Battersby, a senior developer who cares about design as much as your designers do. I turn your work into a site that feels finished everywhere, and a CMS your team and your client will like using.',
-    note: 'I’ve been a freelance developer for Stryve Marketing in Kitchener–Waterloo for years. I can work under your agency’s name or deal with your client directly.',
+    note: 'I’ve spent years working with agencies in Kitchener–Waterloo and across North America. I can work under your agency’s name or deal with your client directly.',
     sections: [
       { h: 'What I look after', items: [
         ['Technical direction', 'Hosting, theme architecture, content structure, plugins and integrations. I make those calls early and explain them in plain language, so there are no surprises late in the project.'],
